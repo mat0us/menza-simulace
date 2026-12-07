@@ -1,0 +1,298 @@
+{
+  "checked": "2026-11-10",
+  "unit_warning": "Počty studií, přijetí a zápisů; nejde o unikátní osoby ani návštěvy menzy.",
+  "sources": [
+    {
+      "file": "studenti-2025.xlsx",
+      "url": "https://strategie.mendelu.cz/wcd/w-rek-okrit/data-z-vzc/vzc-2025/vzc-25_3-1_studenti-v-akreditovanych-studijnich-programech.xlsx",
+      "sha256": "ee4b69b07a93e83de8beb56c4eacb128fc4bf1f2a3e2afdae55b84f09591e13a"
+    },
+    {
+      "file": "prijimaci-rizeni-2023.xlsx",
+      "url": "https://strategie.mendelu.cz/wcd/w-rek-okrit/data-z-vzc/vzc-2023/vzc-23_5-1_zajem-o-studium.xlsx",
+      "sha256": "6a09bdd1269abe68cf5a69902daadbe044aef299e66404eaee4324180897ca5f"
+    },
+    {
+      "file": "prijimaci-rizeni-2024.xlsx",
+      "url": "https://strategie.mendelu.cz/wcd/w-rek-okrit/data-z-vzc/vzc-2024/vzc-24_5-1_zajem-o-studium.xlsx",
+      "sha256": "2dff70161d145808050047c128f8ea79c97852118a373554ed8f7c46b21140be"
+    },
+    {
+      "file": "prijimaci-rizeni-2025.xlsx",
+      "url": "https://strategie.mendelu.cz/wcd/w-rek-okrit/data-z-vzc/vzc-2025/vzc-25_5-1-zajem-o-studium.xlsx",
+      "sha256": "1b2344052cdeeb1e71baff7577260ab77666d5fe6f16f0e717cb31faccef086e"
+    }
+  ],
+  "faculties": [
+    {
+      "code": "AF",
+      "name": "Agronomická fakulta",
+      "studies_2025": 2289,
+      "full_time_studies_2025": 2102,
+      "full_time_bachelor_master_2025": 1985,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 1520,
+          "bachelor_enrollments": 747,
+          "all_admissions": 2053,
+          "all_enrollments": 1144
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 1469,
+          "bachelor_enrollments": 735,
+          "all_admissions": 2005,
+          "all_enrollments": 1120
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 1603,
+          "bachelor_enrollments": 770,
+          "all_admissions": 2074,
+          "all_enrollments": 1130
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 1530.6666666666667,
+        "bachelor_enrollments": 750.6666666666666,
+        "all_admissions": 2044,
+        "all_enrollments": 1131.3333333333333
+      }
+    },
+    {
+      "code": "LDF",
+      "name": "Lesnická a dřevařská fakulta",
+      "studies_2025": 1854,
+      "full_time_studies_2025": 1554,
+      "full_time_bachelor_master_2025": 1463,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 1192,
+          "bachelor_enrollments": 608,
+          "all_admissions": 1373,
+          "all_enrollments": 758
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 1176,
+          "bachelor_enrollments": 626,
+          "all_admissions": 1399,
+          "all_enrollments": 818
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 1208,
+          "bachelor_enrollments": 590,
+          "all_admissions": 1532,
+          "all_enrollments": 854
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 1192,
+        "bachelor_enrollments": 608,
+        "all_admissions": 1434.6666666666667,
+        "all_enrollments": 810
+      }
+    },
+    {
+      "code": "PEF",
+      "name": "Provozně ekonomická fakulta",
+      "studies_2025": 3322,
+      "full_time_studies_2025": 3031,
+      "full_time_bachelor_master_2025": 2992,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 1807,
+          "bachelor_enrollments": 1029,
+          "all_admissions": 2452,
+          "all_enrollments": 1404
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 1659,
+          "bachelor_enrollments": 933,
+          "all_admissions": 2321,
+          "all_enrollments": 1352
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 2420,
+          "bachelor_enrollments": 1100,
+          "all_admissions": 3698,
+          "all_enrollments": 1573
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 1962,
+        "bachelor_enrollments": 1020.6666666666666,
+        "all_admissions": 2823.6666666666665,
+        "all_enrollments": 1443
+      }
+    },
+    {
+      "code": "ZF",
+      "name": "Zahradnická fakulta",
+      "studies_2025": 1078,
+      "full_time_studies_2025": 818,
+      "full_time_bachelor_master_2025": 795,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 619,
+          "bachelor_enrollments": 366,
+          "all_admissions": 743,
+          "all_enrollments": 479
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 640,
+          "bachelor_enrollments": 394,
+          "all_admissions": 780,
+          "all_enrollments": 517
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 757,
+          "bachelor_enrollments": 400,
+          "all_admissions": 990,
+          "all_enrollments": 582
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 672,
+        "bachelor_enrollments": 386.6666666666667,
+        "all_admissions": 837.6666666666666,
+        "all_enrollments": 526
+      }
+    },
+    {
+      "code": "FRRMS",
+      "name": "Fakulta regionálního rozvoje a mezinárodních studií",
+      "studies_2025": 1180,
+      "full_time_studies_2025": 1180,
+      "full_time_bachelor_master_2025": 1178,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 777,
+          "bachelor_enrollments": 345,
+          "all_admissions": 1174,
+          "all_enrollments": 493
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 706,
+          "bachelor_enrollments": 306,
+          "all_admissions": 1171,
+          "all_enrollments": 476
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 868,
+          "bachelor_enrollments": 359,
+          "all_admissions": 1325,
+          "all_enrollments": 527
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 783.6666666666666,
+        "bachelor_enrollments": 336.6666666666667,
+        "all_admissions": 1223.3333333333333,
+        "all_enrollments": 498.6666666666667
+      }
+    },
+    {
+      "code": "ICV",
+      "name": "Institut celoživotního vzdělávání",
+      "studies_2025": 235,
+      "full_time_studies_2025": 74,
+      "full_time_bachelor_master_2025": 74,
+      "student_cells": {
+        "total": "K15",
+        "full_time": [
+          "C15",
+          "E15",
+          "G15",
+          "I15"
+        ]
+      },
+      "admissions": [
+        {
+          "year": 2023,
+          "bachelor_admissions": 99,
+          "bachelor_enrollments": 79,
+          "all_admissions": 99,
+          "all_enrollments": 79
+        },
+        {
+          "year": 2024,
+          "bachelor_admissions": 131,
+          "bachelor_enrollments": 101,
+          "all_admissions": 131,
+          "all_enrollments": 101
+        },
+        {
+          "year": 2025,
+          "bachelor_admissions": 146,
+          "bachelor_enrollments": 106,
+          "all_admissions": 146,
+          "all_enrollments": 106
+        }
+      ],
+      "mean_2023_2025": {
+        "bachelor_admissions": 125.33333333333333,
+        "bachelor_enrollments": 95.33333333333333,
+        "all_admissions": 125.33333333333333,
+        "all_enrollments": 95.33333333333333
+      }
+    }
+  ]
+}

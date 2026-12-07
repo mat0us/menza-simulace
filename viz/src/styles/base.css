@@ -1,0 +1,46 @@
+/* Základ: typografie, tlačítka, formuláře, drobné prvky. */
+#menza-spatial *{box-sizing:border-box}#menza-spatial [hidden]{display:none!important}
+#menza-spatial h2,#menza-spatial h3,#menza-spatial p,#menza-spatial figure,#menza-spatial fieldset{margin:0}#menza-spatial h2{font-size:var(--mx-title);font-weight:500;letter-spacing:-.025em;line-height:1.2}
+#menza-spatial h3{font-size:var(--mx-section);font-weight:500}#menza-spatial strong{font-weight:500}
+#menza-spatial .text-small,#menza-spatial .minor,#menza-spatial .mx-caption{font-size:var(--mx-small)}#menza-spatial .text-muted,#menza-spatial .minor,#menza-spatial .mx-caption{color:var(--mx-muted)}
+#menza-spatial .tabular-nums,#menza-spatial .mx-value{font-variant-numeric:tabular-nums}
+#menza-spatial .mx-monogram{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid var(--mx-ink);border-radius:var(--mx-control-radius);font-size:var(--mx-title);font-weight:500}
+#menza-spatial .mx-status-label{font-size:var(--mx-small);font-weight:500;color:var(--mx-ink);line-height:1.3}
+#menza-spatial .row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--mx-s2)}
+#menza-spatial .dot,#menza-spatial .key-mark{width:10px;height:10px;display:inline-block;border-radius:50%;background:var(--mx-series-1);flex-shrink:0}
+#menza-spatial .dot.cash,#menza-spatial .key-mark.cash{background:var(--mx-series-2);border-radius:2px}
+#menza-spatial .dot.lost,#menza-spatial .key-mark.lost{background:var(--mx-series-3);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#menza-spatial .dot.done,#menza-spatial .key-mark.done{background:var(--mx-series-4);border-radius:1px;transform:rotate(45deg)}
+#menza-spatial .key{display:inline-flex;align-items:center;gap:var(--mx-s2)}
+#menza-spatial .mx-play{min-width:104px}
+#menza-spatial .mx-play::before{content:"";width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;display:inline-block;margin-right:var(--mx-s2)}
+#menza-spatial .mx-play[aria-pressed=true]::before{width:8px;height:10px;border-top:0;border-bottom:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
+#menza-spatial .mx-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mx-s2)}
+#menza-spatial .mx-stat{display:grid;align-content:start;gap:0;padding:var(--mx-s3);border:1px solid var(--mx-border);border-radius:var(--mx-control-radius);min-width:0;background:var(--mx-raised)}
+#menza-spatial .mx-stat-label{font-size:var(--mx-small);color:var(--mx-muted);line-height:1.3}#menza-spatial .mx-value{font-size:var(--mx-figure);line-height:1.25;font-weight:500;letter-spacing:-.03em}
+#menza-spatial .mx-unit{font-size:var(--mx-small);color:var(--mx-muted);font-weight:400;letter-spacing:0}
+#menza-spatial .mx-goal{font-size:var(--mx-small);border-top:1px solid var(--mx-border);padding-top:var(--mx-s1);margin-top:var(--mx-s1)}
+#menza-spatial .mx-goal-mark{display:inline-block;width:8px;height:8px;border:1.5px solid currentColor;transform:rotate(45deg);margin-right:var(--mx-s2)}
+#menza-spatial .mx-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--mx-s3);flex-wrap:wrap}
+#menza-spatial .mx-sub{font-size:var(--mx-body);font-weight:500;margin:0}
+#menza-spatial .choices{display:grid;grid-template-columns:1fr;gap:var(--mx-s4)}#menza-spatial .choices>*,#menza-spatial .field{min-width:0}
+#menza-spatial fieldset{padding:0;border:0;min-width:0}#menza-spatial legend,#menza-spatial .form-label{font-size:var(--mx-small);color:var(--mx-muted);font-weight:400;margin:0 0 var(--mx-s2);padding:0;float:none;width:auto;display:block}
+#menza-spatial .mx-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mx-s1);padding:var(--mx-s1);background:var(--mx-surface);border-radius:var(--mx-control-radius)}
+#menza-spatial .mx-cashiers{grid-template-columns:repeat(6,minmax(0,1fr));gap:0}#menza-spatial .mx-cashiers button.btn{padding-inline:0;white-space:nowrap}
+@container pbody (max-width:309.98px){#menza-spatial .mx-cashiers{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#menza-spatial button.btn,#menza-spatial select.form-select{font:inherit;font-size:var(--mx-body);min-height:var(--mx-target);border:1px solid var(--mx-border);border-radius:var(--mx-control-radius);padding:var(--mx-s2) var(--mx-s3);background:var(--mx-raised);color:var(--mx-ink);box-shadow:none;white-space:normal;line-height:1.35;transition:background var(--mx-fast) var(--mx-ease),border-color var(--mx-fast) var(--mx-ease);cursor:pointer}
+#menza-spatial button.btn:hover{background:var(--mx-surface);border-color:var(--mx-muted)}
+#menza-spatial button.btn[aria-pressed=true],#menza-spatial button.btn-primary{background:var(--mx-ink);color:var(--mx-bg);border-color:var(--mx-ink)}
+#menza-spatial :is(.mx-segments,.mx-views) button.btn{width:100%;padding:var(--mx-s2);min-width:0;border-color:transparent;background:transparent}
+#menza-spatial :is(.mx-segments,.mx-views) button.btn[aria-pressed=true]{background:var(--mx-ink);color:var(--mx-bg)}
+#menza-spatial :is(.mx-segments,.mx-views) button.btn[aria-pressed=false]:hover{background:var(--mx-raised)}
+#menza-spatial select.form-select{width:100%;padding-right:var(--mx-s6);background-image:none;appearance:auto;white-space:nowrap;line-height:normal}
+#menza-spatial :is(button,select,input,summary,a):focus-visible{outline:2px solid var(--mx-ink);outline-offset:3px}
+#menza-spatial :is(.mx-tab,.mx-toggle):focus-visible{outline-offset:-4px}
+#menza-spatial input.form-range{appearance:auto;accent-color:var(--mx-ink);height:var(--mx-target);width:100%;margin:0;background:transparent;cursor:pointer}
+#menza-spatial .form-check{display:flex;gap:var(--mx-s3);align-items:center;min-height:var(--mx-target);padding:var(--mx-s2) 0;margin:0;font-size:var(--mx-body);cursor:pointer}
+#menza-spatial input.form-check-input{appearance:auto;accent-color:var(--mx-ink);width:20px;height:20px;min-width:20px;margin:0;float:none;box-shadow:none;border:0;background:none;cursor:pointer}
+#menza-spatial details{border-top:1px solid var(--mx-border);padding-top:var(--mx-s2)}#menza-spatial summary{min-height:var(--mx-target);padding:var(--mx-s2) 0;font-size:var(--mx-body);cursor:pointer}
+#menza-spatial details>div{margin-top:var(--mx-s3)}#menza-spatial .source-map{display:block;width:100%}
+#menza-spatial a{color:var(--mx-ink);text-decoration:underline;text-underline-offset:3px}#menza-spatial .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#menza-spatial{--mx-timber:color-mix(in srgb,#b18a58 82%,var(--mx-bg));--mx-grass:color-mix(in srgb,#7d985e 44%,var(--mx-bg));--mx-glass:color-mix(in srgb,#6593a4 44%,var(--mx-bg))}

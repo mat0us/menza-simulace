@@ -1,0 +1,52 @@
+{
+  "status": "Rekonstrukce poloh podle výkresu 101 (04/2022, zakázka 2023, realizace 2024); přibližné zarovnání na mapu, nikoli zaměření skutečného stavu.",
+  "plan_cashiers": 2,
+  "fixtures": [
+    {"id":"602-1","kind":"hot","x":2.58,"z":-7.1,"w":1.05,"d":1.65,"h":0.86},
+    {"id":"602-2","kind":"hot","x":2.58,"z":-4.94,"w":1.05,"d":1.65,"h":0.86},
+    {"id":"602-3","kind":"hot","x":2.58,"z":-2.78,"w":1.05,"d":1.65,"h":0.86},
+    {"id":"602-4","kind":"hot","x":2.58,"z":-0.62,"w":1.05,"d":1.65,"h":0.86},
+    {"id":"602-5","kind":"hot","x":2.58,"z":1.54,"w":1.05,"d":1.65,"h":0.86},
+    {"id":"503","kind":"salad","x":-0.38,"z":-5.0,"w":1.1,"d":3.1,"h":0.86},
+    {"id":"501-502","kind":"dessert","x":-0.38,"z":-0.45,"w":1.1,"d":1.79,"h":0.86},
+    {"id":"202","kind":"grill","x":-1.25,"z":-9.6,"w":6.3,"d":1.1,"h":0.86},
+    {"id":"402","kind":"drink","x":-0.7,"z":3.15,"w":2.6,"d":0.8,"h":0.86},
+    {"id":"351","kind":"tray","x":-3.96,"z":1.32,"w":0.7,"d":1.9,"h":0.9},
+    {"id":"251","kind":"fridge","x":-3.92,"z":-7.4,"w":0.7,"d":1.9,"h":1.8}
+  ],
+  "checkout_desks": [
+    {"id":"252","x":-3.65,"z":-4.32,"w":1.55,"d":1.2,"h":0.8},
+    {"id":"253","x":-3.65,"z":-3.02,"w":1.55,"d":1.2,"h":0.8}
+  ],
+  "hypothetical_desks": [
+    {"id":"navrh-3","x":-6.2,"z":-4.32,"w":1.55,"d":1.2,"h":0.8},
+    {"id":"navrh-4","x":-6.2,"z":-2.72,"w":1.55,"d":1.2,"h":0.8},
+    {"id":"navrh-5","x":-6.2,"z":-1.12,"w":1.55,"d":1.2,"h":0.8}
+  ],
+  "entry": [-4.4,-0.7],
+  "entry_status": "Přechod z jídelny k tácům podle dispozičního výkresu; nejde o ověřený hlavní vstup do budovy.",
+  "queue_display_limits": [60,22],
+  "entrance_queue": {
+    "spacing": 0.62,
+    "path": [[-5.3,0.25],[-9.8,3.6],[-9.8,8.9],[-11.95,9.4],[-20.4,9.4],[-20.4,6.6],[-12.5,6.6]],
+    "status": "Společně kreslený přístup přes vstup a schodiště; při více místech na tácy se fronty v předsíni oddělují. Trasa a rozestupy jsou ilustrační; čekání na schodech potvrdil uživatel."
+  },
+  "stairs": {
+    "map_place_id": 479935,
+    "lobby_place_id": 479936,
+    "status": "Poloha a obrys z mapy MENDELU; směr ramen, výšky, počet stupňů a podesty jsou schematická rekonstrukce, nikoli zaměřený stav.",
+    "flights": [
+      {"top":[-11.95,9.4],"bottom":[-19.25,9.4],"width":2.38,"steps":18,"top_y":0,"bottom_y":-1.7},
+      {"top":[-19.25,6.6],"bottom":[-14.66,6.6],"width":2.38,"steps":12,"top_y":-1.7,"bottom_y":-3.4}
+    ],
+    "landings": [
+      {"x0":-11.95,"x1":-7.71,"z0":7.28,"z1":10.59,"y":0},
+      {"x0":-21.55,"x1":-19.25,"z0":5.41,"z1":10.59,"y":-1.7},
+      {"x0":-14.66,"x1":-11.95,"z0":5.41,"z1":7.79,"y":-3.4}
+    ],
+    "rail_height": 0.92,
+    "slab_thickness": 0.20
+  },
+  "queue_status": "Schématické fronty; limity kreslení nejsou fyzickou kapacitou ani parametrem odmítání.",
+  "source": "https://zakazky.mendelu.cz/document_58853/1843fcaa138ea2b4a49300f042aefcec-a1i_priloha-c-7-gastrotechnologie-dispozice-pdf"
+}

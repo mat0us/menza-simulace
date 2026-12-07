@@ -1,0 +1,35 @@
+{
+  "what": "Výškopis a půdorysy okolí budovy X (MENDELU): podklad pro 3D model okolních budov a stromů.",
+  "bbox_lonlat": [
+    16.61385,
+    49.2099,
+    16.61558,
+    49.21103
+  ],
+  "raster_size_px": [
+    252,
+    252
+  ],
+  "retrieved": "2026-11-11",
+  "requests": {
+    "dmp1g": "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmp1g/ImageServer/exportImage?bbox=16.61385%2C49.2099%2C16.61558%2C49.21103&bboxSR=4326&imageSR=4326&size=252%2C252&format=tiff&pixelType=F32&interpolation=RSP_NearestNeighbor&f=image",
+    "dmp_ok": "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmp/ImageServer/exportImage?bbox=16.61385%2C49.2099%2C16.61558%2C49.21103&bboxSR=4326&imageSR=4326&size=252%2C252&format=tiff&pixelType=F32&interpolation=RSP_NearestNeighbor&f=image",
+    "dmr5g": "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer/exportImage?bbox=16.61385%2C49.2099%2C16.61558%2C49.21103&bboxSR=4326&imageSR=4326&size=252%2C252&format=tiff&pixelType=F32&interpolation=RSP_NearestNeighbor&f=image",
+    "zabaged_budova": "https://ags.cuzk.gov.cz/arcgis/rest/services/ZABAGED_POLOHOPIS/MapServer/99/query?geometry=16.61385%2C49.2099%2C16.61558%2C49.21103&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&f=geojson",
+    "zabaged_pristresek": "https://ags.cuzk.gov.cz/arcgis/rest/services/ZABAGED_POLOHOPIS/MapServer/105/query?geometry=16.61385%2C49.2099%2C16.61558%2C49.21103&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=%2A&f=geojson"
+  },
+  "layers": {
+    "dmp1g": "DMP 1G, digitální model povrchu 1. generace (laserové skenování; budovy bez vegetace), ČÚZK",
+    "dmp_ok": "DMP z obrazové korelace (budovy i vegetace), ČÚZK",
+    "dmr5g": "DMR 5G, digitální model reliéfu 5. generace (holý terén), ČÚZK",
+    "zabaged": "ZABAGED, polohopis: budova jednotlivá nebo blok budov (plocha), kůlna/přístřešek, ČÚZK"
+  },
+  "licence": "ZABAGED a DMR 5G / DMP 1G jsou podle ČÚZK od 1. 7. 2023 otevřená data pod CC BY 4.0. U DMP z obrazové korelace a u samotných služeb ArcGIS REST licenci nepotvrzuje stránka služby; před veřejným šířením ověřit u ČÚZK.",
+  "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Podkladová data © ČÚZK",
+  "sha256": {
+    "okoli_x.npz": "a9349ffd9c015c75310348c22391420106b0f563b1a12029d46b606a5f5dbcf4",
+    "okoli_x_zabaged.json": "7d9311d5f8ce6147e6330a4c55f6aeb8426356dfcc51100a36ca8c12ffba612a"
+  },
+  "note": "Modely jsou odvozené (výšky budov z DMP 1G minus DMR 5G, koruny stromů z DMP minus DMR). Nejde o zaměření ani o dokumentaci skutečného provedení; slouží jako ilustrační okolí."
+}

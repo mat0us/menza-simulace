@@ -1,0 +1,40 @@
+/* Přehrávač (dock): vždy viditelný pod scénou. */
+#menza-spatial .mx-dock{grid-area:2/1;position:relative;z-index:2;container:dock/inline-size;background:var(--mx-bg);border-top:1px solid var(--mx-border);min-width:0}
+#menza-spatial .mx-player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"play time speed" "stats stats stats" "scrub scrub scrub" "axis axis axis" "note note note";align-items:center;gap:var(--mx-s1) var(--mx-s3);padding:var(--mx-s2) var(--mx-s3) var(--mx-s1)}
+#menza-spatial .mx-play{grid-area:play}#menza-spatial .mx-time{grid-area:time;min-width:0;display:grid;line-height:1.2}
+#menza-spatial .mx-clock{font-size:var(--mx-title);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+#menza-spatial .mx-time .mx-caption{line-height:1.25}
+#menza-spatial .speed{grid-area:speed;min-width:8.6em}
+#menza-spatial .speed select{min-width:100%;text-overflow:clip}
+/* Živá čísla ze simulace jsou součástí docku, ne plovoucí štítek přes scénu. */
+#menza-spatial .mx-player .mx-hud{grid-area:stats;position:static;justify-self:start;align-self:center;background:none;border:0;padding:0;gap:var(--mx-s1) var(--mx-s4);display:flex;flex-wrap:wrap;align-items:baseline;pointer-events:auto}
+#menza-spatial .mx-player .mx-hud .mx-hud-time{display:none}
+#menza-spatial .mx-player .mx-hud strong{min-width:0;font-size:var(--mx-section)}
+/* Jeden ovládací prvek: graf front s posuvníkem přímo v něm. Jezdec je svislá lišta, takže se kryje s grafem i na krajích. */
+#menza-spatial .mx-scrub{grid-area:scrub;position:relative;height:calc(var(--mx-target) + 2px);border-radius:var(--mx-control-radius);background:var(--mx-surface);border:1px solid var(--mx-border);overflow:hidden;min-width:0}
+#menza-spatial .mx-scrub:focus-within{outline:2px solid var(--mx-focus);outline-offset:2px}
+#menza-spatial .mx-mini{position:absolute;inset:0;display:block;margin:0;height:auto}
+#menza-spatial .mx-mini svg{display:block;width:100%;height:100%;overflow:visible}
+#menza-spatial .mx-mini path{fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+#menza-spatial .mx-mini .q1{stroke:var(--mx-series-1)}#menza-spatial .mx-mini .q2{stroke:var(--mx-series-2);stroke-dasharray:5 3}
+#menza-spatial .mx-mini .a1{fill:color-mix(in srgb,var(--mx-series-1) 16%,transparent);stroke:none}
+#menza-spatial .mx-mini .cursor{display:none}
+#menza-spatial .mx-mini .base{stroke:var(--mx-border);stroke-width:1;vector-effect:non-scaling-stroke}
+#menza-spatial .mx-scrub input.form-range{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;appearance:none;-webkit-appearance:none;background:transparent;cursor:ew-resize}
+#menza-spatial .mx-scrub input.form-range:focus{outline:0}
+#menza-spatial .mx-scrub input.form-range::-webkit-slider-runnable-track{height:100%;background:transparent}
+#menza-spatial .mx-scrub input.form-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:4px;height:100%;border-radius:2px;background:var(--mx-ink);box-shadow:0 0 0 2px var(--mx-bg)}
+#menza-spatial .mx-scrub input.form-range::-moz-range-track{height:100%;background:transparent}
+#menza-spatial .mx-scrub input.form-range::-moz-range-thumb{width:4px;height:100%;border:0;border-radius:2px;background:var(--mx-ink);box-shadow:0 0 0 2px var(--mx-bg)}
+#menza-spatial .mx-axis{grid-area:axis;position:relative;height:1.4em;color:var(--mx-muted);line-height:1.3}
+#menza-spatial .mx-axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+#menza-spatial .mx-axis span:first-child{transform:none}#menza-spatial .mx-axis span:last-child{transform:translateX(-100%)}
+#menza-spatial .mx-axis span::before{content:"";position:absolute;left:50%;top:-5px;height:4px;border-left:1px solid var(--mx-border)}
+#menza-spatial .mx-axis span:first-child::before,#menza-spatial .mx-axis span:last-child::before{display:none}
+#menza-spatial .mx-note{grid-area:note;display:flex;flex-wrap:wrap;gap:0 var(--mx-s4);justify-content:space-between;line-height:1.35}
+#menza-spatial .mx-note .mx-status-label{margin:0}
+#menza-spatial .mx-lines{display:flex;flex:0 0 auto;gap:var(--mx-s4);color:var(--mx-muted);white-space:nowrap}
+#menza-spatial .mx-lines i{display:inline-block;width:18px;height:0;border-top:2px solid var(--mx-series-1);vertical-align:middle;margin-right:6px}
+#menza-spatial .mx-lines i.dash{border-top-color:var(--mx-series-2);border-top-style:dashed}
+@container dock (max-width:559.98px){#menza-spatial .mx-lines{display:none}}
+@container dock (min-width:560px){#menza-spatial .mx-player{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"play time stats speed" "scrub scrub scrub scrub" "axis axis axis axis" "note note note note";gap:var(--mx-s1) var(--mx-s4)}#menza-spatial .mx-time{min-width:7.5em}#menza-spatial .mx-player .mx-hud{justify-self:end}}

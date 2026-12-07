@@ -1,0 +1,49 @@
+/* Široký kontejner (≥ 900 px): panel vpravo, sbalitelný; scéna se přepočítá do volné části. */
+@container mx (min-width:900px){
+ #menza-spatial .mx-app{--mx-mode:docked;grid-template-columns:minmax(0,1fr) 0;transition:grid-template-columns var(--mx-motion) var(--mx-ease)}
+ #menza-spatial .mx-app[data-panel=open]{grid-template-columns:minmax(0,1fr) var(--mx-panel-w)}
+ #menza-spatial .mx-panel{grid-area:1/2/3/3}
+ #menza-spatial .mx-app[data-panel=open] .mx-panel{border-left:1px solid var(--mx-border)}
+ #menza-spatial .mx-panel-inner{position:absolute;top:0;bottom:0;left:0;width:var(--mx-panel-w)}
+ #menza-spatial .mx-app[data-panel=closed] .mx-panel-inner{visibility:hidden;transition:visibility 0s linear var(--mx-motion)}
+ #menza-spatial .mx-tabs{padding-right:var(--mx-host-inset)}
+ #menza-spatial .mx-toggle{left:-44px;top:calc(50% - 22px);border-radius:var(--mx-control-radius) 0 0 var(--mx-control-radius);border-right:0}
+ #menza-spatial .mx-app[data-panel=closed] .mx-toggle svg{transform:rotate(180deg)}
+}
+/* Střední šířka (600–900 px): panel jako překryv zprava, zavíratelný (Esc). */
+@container mx (min-width:600px) and (max-width:899.98px){
+ #menza-spatial .mx-app{--mx-mode:overlay}
+ #menza-spatial .mx-panel{grid-area:1/1;justify-self:end;width:min(var(--mx-panel-w),88cqw);border-left:1px solid var(--mx-border);transform:translateX(100%);transition:transform var(--mx-motion) var(--mx-ease),box-shadow var(--mx-motion) var(--mx-ease)}
+ #menza-spatial .mx-app[data-panel=open] .mx-panel{transform:none;box-shadow:var(--mx-overlay-shadow)}
+ #menza-spatial .mx-stage{transition:padding-right var(--mx-motion) var(--mx-ease)}
+ #menza-spatial .mx-app[data-panel=open] .mx-stage{padding-right:calc(min(var(--mx-panel-w),88cqw) + var(--mx-gutter))}
+ #menza-spatial .mx-app[data-panel=closed] .mx-panel-inner{visibility:hidden;transition:visibility 0s linear var(--mx-motion)}
+ #menza-spatial .mx-tabs{padding-right:var(--mx-host-inset)}
+ #menza-spatial .mx-toggle{left:-44px;top:calc(50% - 22px);border-radius:var(--mx-control-radius) 0 0 var(--mx-control-radius);border-right:0}
+ #menza-spatial .mx-app[data-panel=closed] .mx-toggle svg{transform:rotate(180deg)}
+}
+/* Telefon (< 600 px): scéna nahoře, přehrávač přilepený, dole panel o dvou stavech (sbalený / rozbalený). */
+@container mx (max-width:599.98px){
+ #menza-spatial .mx-app{--mx-mode:sheet;grid-template-rows:minmax(0,1fr) auto auto}
+ #menza-spatial .mx-brand{padding:var(--mx-s1) calc(var(--mx-s3) + var(--mx-host-inset)) var(--mx-s1) var(--mx-s3);gap:var(--mx-s2)}
+ #menza-spatial .mx-monogram{display:none}
+ #menza-spatial .mx-brand-text{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--mx-s2)}
+ #menza-spatial .mx-brand h2{font-size:var(--mx-section)}
+ #menza-spatial .mx-player{gap:var(--mx-s1) var(--mx-s2)}#menza-spatial .speed{min-width:7.8em}#menza-spatial .mx-play{min-width:96px}
+ #menza-spatial .mx-app[data-panel=open] .mx-views{display:none}
+ #menza-spatial .mx-hud{gap:0 var(--mx-s2);padding:var(--mx-s1) var(--mx-s2)}#menza-spatial .mx-hud-item{gap:var(--mx-s1)}#menza-spatial .mx-hud strong{min-width:0;font-size:var(--mx-body)}
+ #menza-spatial .mx-tab{padding:0 var(--mx-s2)}
+ #menza-spatial .mx-views{grid-area:2/1/3/3}
+ #menza-spatial .mx-hud{grid-area:4/1/5/3;align-self:end}
+ #menza-spatial .mx-legend{display:none}#menza-spatial .mx-legend-alt{display:flex}
+ #menza-spatial .mx-panel{grid-area:3/1;height:var(--mx-sheet-closed);overflow:hidden;border-top:1px solid var(--mx-border);transition:height var(--mx-motion) var(--mx-ease)}
+ #menza-spatial .mx-app[data-panel=open] .mx-panel{height:var(--mx-sheet-open)}
+ #menza-spatial .mx-app[data-panel=closed] :is(.mx-tabs,.mx-panel-body){display:none}
+ #menza-spatial .mx-tabs{padding-right:56px}
+ #menza-spatial .mx-keys{padding-right:56px;border-bottom:0}
+ #menza-spatial .mx-app[data-panel=open] .mx-keys{border-bottom:1px solid var(--mx-border)}
+ #menza-spatial .mx-toggle{top:var(--mx-s2);right:var(--mx-s2);border-radius:var(--mx-control-radius)}
+ #menza-spatial .mx-toggle svg{transform:rotate(-90deg)}
+ #menza-spatial .mx-app[data-panel=open] .mx-toggle svg{transform:rotate(90deg)}
+ #menza-spatial .mx-views button.btn{padding:var(--mx-s2) 2px;font-size:var(--mx-small)}
+}

@@ -1,0 +1,24 @@
+{
+  "what": "Ručně označené koruny stromů na ortofotu okolí budovy X. Box = střed a rozměr koruny v pixelech snímku data/podklady/ortofoto_x.jpg.",
+  "source": "Ruční anotace autora projektu (anotační nástroj Roboflow), 2026-12-03. Nejde o měření ani automatickou detekci.",
+  "image": "ortofoto_x.jpg",
+  "image_sha256": "b87be2f35e96cb4f4feb4392ae732f7a8405ee83dade27f48c3f8872c26bad86",
+  "image_size_px": [1240, 1000],
+  "trees": [
+    {"id": "b", "cx": 52.5, "cy": 66.0, "w": 105.0, "h": 132.0},
+    {"id": "c", "cx": 178.0, "cy": 127.5, "w": 84.0, "h": 83.0},
+    {"id": "d", "cx": 235.5, "cy": 166.0, "w": 83.0, "h": 74.0},
+    {"id": "e", "cx": 268.0, "cy": 396.0, "w": 122.0, "h": 110.0},
+    {"id": "f", "cx": 333.5, "cy": 383.0, "w": 67.0, "h": 68.0},
+    {"id": "g", "cx": 477.5, "cy": 833.5, "w": 105.0, "h": 89.0},
+    {"id": "h", "cx": 577.5, "cy": 896.5, "w": 125.0, "h": 101.0},
+    {"id": "i", "cx": 652.0, "cy": 805.0, "w": 114.0, "h": 114.0},
+    {"id": "j", "cx": 691.0, "cy": 740.5, "w": 118.0, "h": 91.0},
+    {"id": "k", "cx": 792.0, "cy": 680.5, "w": 136.0, "h": 99.0},
+    {"id": "l", "cx": 880.5, "cy": 779.5, "w": 177.0, "h": 151.0},
+    {"id": "m", "cx": 1007.5, "cy": 829.0, "w": 109.0, "h": 94.0},
+    {"id": "n", "cx": 994.5, "cy": 684.0, "w": 67.0, "h": 64.0},
+    {"id": "o", "cx": 155.0, "cy": 438.5, "w": 98.0, "h": 83.0},
+    {"id": "p", "cx": 164.0, "cy": 224.0, "w": 100.0, "h": 98.0}
+  ]
+}

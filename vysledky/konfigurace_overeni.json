@@ -1,0 +1,15 @@
+{
+  "servers": [
+    1,
+    2,
+    4
+  ],
+  "utilization": 0.7,
+  "service_mean": 0.5,
+  "warmup": 500.0,
+  "duration": 5000.0,
+  "replications": 30,
+  "seed": 87531,
+  "relative_tolerance": 0.05,
+  "standard_error_multiplier": 4.0
+}

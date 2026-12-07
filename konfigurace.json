@@ -1,0 +1,219 @@
+{
+  "data_status": "ODHAD NÁVŠTĚVNOSTI — populace dle VZČ 2025, podíly a obsluha ilustrační",
+  "horizon": 150.0,
+  "replications": 30,
+  "seed": 20261110,
+  "confidence": 0.95,
+  "percentile": 95.0,
+  "target_wait": 5.0,
+  "strict_target_wait": 3.0,
+  "line_places": 5,
+  "cashiers": 3,
+  "balk_limit": 80,
+  "rail_capacity": 22,
+  "pass_through": true,
+  "line_time": {
+    "kind": "uniform",
+    "parameters": [
+      0.4,
+      0.8
+    ]
+  },
+  "payment_time": {
+    "kind": "uniform",
+    "parameters": [
+      0.3,
+      0.6
+    ]
+  },
+  "self_payment_time": {
+    "kind": "uniform",
+    "parameters": [
+      0.3,
+      0.7
+    ]
+  },
+  "wave_delay": {
+    "kind": "uniform",
+    "parameters": [
+      5.0,
+      7.0
+    ]
+  },
+  "individual_spread": {
+    "kind": "uniform",
+    "parameters": [
+      0.0,
+      3.0
+    ]
+  },
+  "waves": [
+    {
+      "end_minute": -10.0,
+      "mean_size": null,
+      "attendance_probability": 0.85
+    },
+    {
+      "end_minute": 110.0,
+      "mean_size": null,
+      "attendance_probability": 0.85
+    },
+    {
+      "end_minute": 230.0,
+      "mean_size": null,
+      "attendance_probability": 0.85
+    }
+  ],
+  "simultaneous_minute": -10.0,
+  "background": [],
+  "cashier_options": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "illustration_cashiers": [
+    2,
+    3,
+    4
+  ],
+  "line_options": [
+    5,
+    10,
+    15
+  ],
+  "self_checkout_options": [
+    1
+  ],
+  "payment_multipliers": [
+    2.0
+  ],
+  "demand_multipliers": [
+    0.5,
+    0.8,
+    1.2,
+    1.5
+  ],
+  "line_time_multipliers": [
+    0.75,
+    1.25
+  ],
+  "balk_options": [
+    20,
+    40,
+    80,
+    null
+  ],
+  "rail_options": [
+    15,
+    30,
+    null
+  ],
+  "validation": {
+    "servers": [
+      1,
+      2,
+      4
+    ],
+    "utilization": 0.7,
+    "service_mean": 0.5,
+    "warmup": 500.0,
+    "duration": 5000.0,
+    "replications": 30,
+    "seed": 87531,
+    "relative_tolerance": 0.05,
+    "standard_error_multiplier": 4.0
+  },
+  "operating_day": "mon_thu",
+  "opening_hours": [
+    {
+      "key": "mon_thu",
+      "label": "Po–Čt",
+      "open_minute": 660,
+      "close_minute": 900
+    },
+    {
+      "key": "friday",
+      "label": "Pá",
+      "open_minute": 660,
+      "close_minute": 810
+    }
+  ],
+  "opening_hours_source": "https://skm.mendelu.cz/stravovani/stravovaci-zarizeni/28003-vydejna-jidel-v-arealu-univerzity-objekt-x",
+  "opening_hours_checked": "2026-11-10",
+  "arrival_start": -5.0,
+  "population_demand": {
+    "full_time_studies": {
+      "AF": 2102,
+      "LDF": 1554,
+      "PEF": 3031
+    },
+    "source_year": 2025,
+    "source_url": "https://strategie.mendelu.cz/wcd/w-rek-okrit/data-z-vzc/vzc-2025/vzc-25_3-1_studenti-v-akreditovanych-studijnich-programech.xlsx",
+    "people_per_study": 1.0,
+    "campus_presence": 0.35,
+    "canteen_share": 0.25,
+    "wave_shares": [
+      0.35,
+      0.1,
+      0.02
+    ],
+    "continuous_share": 0.53,
+    "external_rate_per_minute": 0.2,
+    "day_factors": {
+      "mon_thu": 1.0,
+      "friday": 1.0
+    },
+    "assumption_note": "Pouze počty prezenčních studií jsou doložené. Podíly jsou pracovní odhady, ne měření: 1 osoba/studium (bez korekce souběhů), 35 % v areálu, 25 % z nich volí X. Z očekávaných návštěv 35 % po 10:50, 10 % po 12:50, 2 % po 14:50 a 53 % průběžně během referenčních 240 min. Dalších 0,2 osoby/min reprezentuje zaměstnance a jiné součásti bez dvojího přičtení studentů AF/LDF/PEF. Pátek zkracuje stejné intenzity, podíl po 14:50 se nepřesouvá. Konce dvouhodinových bloků a největší nápor v 11:00 vycházejí ze zkušenosti uživatele, ne z kompletního rozvrhu všech fakult."
+  },
+  "tray_stations": 1,
+  "service_network": {
+    "food_names": [
+      "Jídlo 1",
+      "Jídlo 2",
+      "Jídlo 3",
+      "Jídlo 4",
+      "Jídlo 5"
+    ],
+    "food_probabilities": [
+      0.35,
+      0.25,
+      0.2,
+      0.1,
+      0.1
+    ],
+    "tray_time": {
+      "kind": "uniform",
+      "parameters": [
+        0.13333333333333333,
+        0.23333333333333334
+      ]
+    },
+    "salad_time": {
+      "kind": "uniform",
+      "parameters": [
+        0.2,
+        0.5
+      ]
+    },
+    "drink_time": {
+      "kind": "uniform",
+      "parameters": [
+        0.1,
+        0.25
+      ]
+    },
+    "salad_probability": 0.3333333333333333,
+    "drink_probability": 0.5,
+    "salad_places": 1,
+    "drink_places": 1,
+    "tray_options": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "assumption_note": "Uživatel: pět míst nabízí různá jídla, 50 % lidí si vezme pití a třetina salát; 2 fronty znamenají 2 samostatná odběrná místa na tácy. Pracovní odhady: oblíbenost jídel 35/25/20/10/10 %, odběr tácu 8–14 s, jídlo 24–48 s, salát 12–30 s, pití 6–15 s; kapacity 1 osoba u každého jídla, 1 u salátu a 1 u pití. Každý volí právě jedno jídlo; volby salátu a pití jsou nezávislé. Pořadí jídlo–salát–pití a neomezené mezifronty jsou zjednodušení. Fronta na tácy se volí podle nejmenšího počtu čekajících a obsluhovaných, poté se nemění. Současný skutečný počet odběrných míst na tácy není změřen."
+  }
+}

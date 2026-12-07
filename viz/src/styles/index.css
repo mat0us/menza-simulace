@@ -1,0 +1,8 @@
+/* Pořadí je součástí kaskády; neměnit bez kontroly snímků (viz docs/PRACOVNI_POSTUP.md). */
+@import './tokens.css';
+@import './base.css';
+@import './stage.css';
+@import './dock.css';
+@import './panel.css';
+@import './layout-modes.css';
+@import './final.css';

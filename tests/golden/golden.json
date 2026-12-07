@@ -1,0 +1,28 @@
+{
+  "_note": "SHA-256 výstupů; přepisuje `python -m menza golden`. Bitová shoda platí pro verze z requirements-lock.txt.",
+  "versions": {
+    "simpy": "4.1.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "python": "3.13.7"
+  },
+  "replications_2": {
+    "souhrn.csv": "29fac3db23bf27c8a0438fa3f907d3e59bb77bda6d4ea31813b5df63a3e9e5fa",
+    "opakovani.csv": "66d82d4490e7e2a63486a8ea2eef921be7e80ef6ebfca9304e24f4df01bce06d",
+    "parova_porovnani.csv": "c83aaf5c14876f28eeaa77bd8eb7909b143e131b32a41199b1fbb32b42db5578",
+    "priklad_stravnici.csv": "20a15be3571598cd51c654ddc41387d9cf1fe8584231d1bda35710b0762f38ad",
+    "VYSLEDKY.md": "b5f88dc69408181d1d1fad563f326fe280f679763e7226b38812326ff5e9f9a6"
+  },
+  "replications_30": {
+    "souhrn.csv": "0709f0af0a5c9e6dd99aa63aef0adb99071d466dc898645eca9236cc6968c9cf",
+    "opakovani.csv": "d140c73b8139776ecb6bc7e5dc5189cf96ad6148fd2b7a9dc8138ee9844d5c80",
+    "parova_porovnani.csv": "019e9057c6969548f4e02c7ece0cb249dfb1e47b28781604658a9b2fd63901f0",
+    "priklad_stravnici.csv": "20a15be3571598cd51c654ddc41387d9cf1fe8584231d1bda35710b0762f38ad",
+    "VYSLEDKY.md": "abf5d92e2a46a66c122071762a38c2580d8a3fe0026d94576349db53d30c6f93"
+  },
+  "viz_html": {
+    "menza-3d.html": "c35d09556c93004f3d9515fea1b0bbf9937503751f0df192c9fac123d0e74e3c",
+    "menza-3d-preview.html": "d7bd47090a5416d931759c4a584abb9c2abc3d49fe41199afe096420f9b7f0b7"
+  }
+}

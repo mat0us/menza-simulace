@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.mplconfig/
+*.pyc
+.DS_Store
+vysledky_zkusebni/
+viz/qa/
+node_modules/
+viz/.build/
+
+# dočasné soubory Office
+~$*

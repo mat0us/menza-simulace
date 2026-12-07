@@ -1,0 +1,354 @@
+<div id="menza-replay" lang="cs">
+<style>
+/* Design tokeny: hostitelská paleta, systémové fallbacky, pět velikostí textu. */
+#menza-replay{
+ --mx-base:var(--font-size-base,14px);--mx-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --mx-bg:var(--background,light-dark(#fff,#181818));--mx-ink:var(--foreground,light-dark(#202522,#f3f5f3));
+ --mx-muted:var(--muted-foreground,light-dark(#54615a,#b6c0b9));--mx-border:color-mix(in srgb,var(--mx-ink) 18%,var(--mx-bg));
+ --mx-surface:color-mix(in srgb,var(--mx-ink) 3%,var(--mx-bg));--mx-raised:var(--mx-bg);--mx-scene:var(--mx-surface);
+ --mx-accent:var(--primary,var(--mx-ink));--mx-focus:var(--ring,var(--mx-ink));
+ --mx-series-1:var(--viz-series-1,light-dark(#1766a0,#75bfff));--mx-series-2:var(--viz-series-2,light-dark(#a65309,#ffbf72));
+ --mx-series-3:var(--viz-series-3,light-dark(#27704b,#7ddbaa));--mx-series-4:var(--viz-series-4,light-dark(#a3447f,#f1a4d0));
+ --mx-wait:var(--mx-series-1);--mx-line:var(--mx-series-1);--mx-cash:var(--mx-series-2);--mx-lost:var(--mx-series-3);--mx-done:var(--mx-series-4);
+ --mx-s1:calc(var(--mx-base)*2/7);--mx-s2:calc(var(--mx-base)*4/7);--mx-s3:calc(var(--mx-base)*6/7);--mx-s4:calc(var(--mx-base)*8/7);--mx-s6:calc(var(--mx-base)*12/7);
+ --mx-small:calc(var(--mx-base)*6/7);--mx-body:var(--mx-base);--mx-section:calc(var(--mx-base)*8/7);--mx-title:calc(var(--mx-base)*12/7);--mx-number:calc(var(--mx-base)*2);
+ --mx-radius:12px;--mx-control-radius:8px;--mx-shadow:0 2px 8px color-mix(in srgb,var(--mx-ink) 6%,transparent);
+ --mx-fast:180ms;--mx-motion:240ms;--mx-ease:cubic-bezier(.2,.7,.2,1);--mx-target:44px;
+ display:grid;gap:var(--mx-s6);font-family:var(--mx-font);font-size:var(--mx-body);line-height:1.5;color:var(--mx-ink);min-width:0;
+}
+#menza-replay .scene text,#menza-replay .history text{fill:var(--mx-ink);font-family:inherit}
+#menza-replay .scene .minor,#menza-replay .history .minor{fill:var(--mx-muted)}
+#menza-replay .scene .route{fill:none;stroke:color-mix(in srgb,var(--mx-ink) 25%,var(--mx-bg));stroke-width:1.5}
+#menza-replay .scene .island{fill:color-mix(in srgb,var(--green) 22%,var(--mx-bg));stroke:color-mix(in srgb,var(--mx-ink) 24%,var(--mx-bg));stroke-width:1}
+#menza-replay .scene .station{fill:color-mix(in srgb,var(--mx-ink) 6%,var(--mx-bg));stroke:var(--border);stroke-width:1}
+#menza-replay .scene .station.busy.line{fill:color-mix(in srgb,var(--mx-series-1) 18%,var(--mx-bg))}
+#menza-replay .scene .station.busy.cash{fill:color-mix(in srgb,var(--mx-series-2) 18%,var(--mx-bg))}
+#menza-replay .line-mark{fill:var(--mx-series-1)}
+#menza-replay .cash-mark{fill:var(--mx-series-2)}
+#menza-replay .lost-mark{fill:var(--mx-series-3)}
+#menza-replay .finished-mark{fill:var(--mx-series-4)}
+#menza-replay .person{pointer-events:none}
+#menza-replay .person .tray{fill:var(--mx-bg)}
+#menza-replay .history .grid{stroke:var(--border);stroke-width:1}
+#menza-replay .history .curve{fill:none;stroke-width:2;stroke-linejoin:round}
+#menza-replay .history .curve.line{stroke:var(--mx-series-1)}
+#menza-replay .history .curve.cash{stroke:var(--mx-series-2);stroke-dasharray:5 3}
+#menza-replay .history .cursor{stroke:var(--mx-ink);stroke-width:1}
+
+#menza-replay *{box-sizing:border-box}#menza-replay [hidden]{display:none!important}
+#menza-replay h2,#menza-replay h3,#menza-replay p,#menza-replay figure,#menza-replay fieldset{margin:0}#menza-replay h2{font-size:var(--mx-title);font-weight:500;letter-spacing:-.025em;line-height:1.2}
+#menza-replay h3{font-size:var(--mx-section);font-weight:500}#menza-replay strong{font-weight:500}
+#menza-replay .text-small,#menza-replay .minor,#menza-replay .mx-caption{font-size:var(--mx-small)}#menza-replay .text-muted,#menza-replay .minor,#menza-replay .mx-caption{color:var(--mx-muted)}
+#menza-replay .tabular-nums,#menza-replay .mx-value{font-variant-numeric:tabular-nums}
+#menza-replay .heading{display:flex;align-items:center;gap:var(--mx-s3);padding-right:92px;min-height:64px}
+#menza-replay .mx-monogram{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid var(--mx-ink);border-radius:var(--mx-control-radius);font-size:var(--mx-title);font-weight:500}
+#menza-replay .mx-eyebrow{font-size:var(--mx-small);color:var(--mx-muted);letter-spacing:.08em;text-transform:uppercase}
+#menza-replay .mx-status{font-size:var(--mx-small);display:flex;align-items:baseline;gap:var(--mx-s2);flex-wrap:wrap;color:var(--mx-muted)}
+#menza-replay .mx-status-label{font-size:var(--mx-small);font-weight:500;color:var(--mx-ink);border-bottom:1px dotted var(--mx-muted)}
+#menza-replay .mx-scene-block{display:grid;gap:var(--mx-s3);min-width:0}
+#menza-replay .mx-toolbar,#menza-replay .row,#menza-replay .status-row,#menza-replay .player-row{display:flex;align-items:center;flex-wrap:wrap;gap:var(--mx-s2)}
+#menza-replay .mx-toolbar{justify-content:space-between}
+#menza-replay .mx-views{display:flex;flex-wrap:wrap;gap:var(--mx-s1)}
+#menza-replay .mx-counters{display:flex;flex-wrap:wrap;gap:var(--mx-s4);font-size:var(--mx-small)}
+#menza-replay .mx-counters strong{font-size:var(--mx-section);font-variant-numeric:tabular-nums;color:var(--mx-ink)}
+#menza-replay .mx-viewport{position:relative;overflow:hidden;border-radius:var(--mx-radius);background:var(--mx-scene);min-width:0}
+#menza-replay .space{display:block;width:100%;cursor:grab;touch-action:pan-y}#menza-replay .space.dragging{cursor:grabbing;touch-action:none}
+#menza-replay .scene,#menza-replay .history{display:block;width:100%;overflow:visible}
+#menza-replay .legend{display:flex;flex-wrap:wrap;gap:var(--mx-s3);font-size:var(--mx-small);color:var(--mx-muted)}
+#menza-replay .key{display:inline-flex;align-items:center;gap:var(--mx-s2)}
+#menza-replay .dot,#menza-replay .key-mark{width:10px;height:10px;display:inline-block;border-radius:50%;background:var(--mx-series-1);flex-shrink:0}
+#menza-replay .dot.cash,#menza-replay .key-mark.cash{background:var(--mx-series-2);border-radius:2px}
+#menza-replay .dot.lost,#menza-replay .key-mark.lost{background:var(--mx-series-3);border-radius:0;clip-path:polygon(50% 0,100% 100%,0 100%)}
+#menza-replay .dot.done,#menza-replay .key-mark.done{background:var(--mx-series-4);border-radius:1px;transform:rotate(45deg)}
+#menza-replay .mx-player{display:grid;gap:var(--mx-s2);border-top:1px solid var(--mx-border);padding-top:var(--mx-s3)}
+#menza-replay .mx-time-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:var(--mx-s2)}
+#menza-replay .mx-clock{font-size:var(--mx-section);font-variant-numeric:tabular-nums}
+#menza-replay .timeline,#menza-replay .timeline-wrap{flex:1;min-width:120px}#menza-replay .speed,#menza-replay .speed-wrap{width:108px;flex-shrink:0}
+#menza-replay .mx-player .form-range{margin:0}#menza-replay .mx-play{min-width:108px}
+#menza-replay .mx-play::before{content:"";width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid currentColor;display:inline-block;margin-right:var(--mx-s2)}
+#menza-replay .mx-play[aria-pressed=true]::before{width:8px;height:10px;border-top:0;border-bottom:0;border-left:3px solid currentColor;border-right:3px solid currentColor}
+#menza-replay .mx-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--mx-s2)}
+#menza-replay .mx-stat{display:grid;align-content:start;gap:var(--mx-s1);padding:var(--mx-s4);border:1px solid var(--mx-border);border-radius:var(--mx-radius);min-width:0;background:var(--mx-raised)}
+#menza-replay .mx-stat-label{font-size:var(--mx-small);color:var(--mx-muted)}#menza-replay .mx-value{font-size:var(--mx-number);line-height:1.2;font-weight:500;letter-spacing:-.03em}
+#menza-replay .mx-unit{font-size:var(--mx-small);color:var(--mx-muted);font-weight:400;letter-spacing:0}
+#menza-replay .mx-goal{font-size:var(--mx-small);border-top:1px solid var(--mx-border);padding-top:var(--mx-s2);margin-top:var(--mx-s1)}
+#menza-replay .mx-goal-mark{display:inline-block;width:8px;height:8px;border:1.5px solid currentColor;transform:rotate(45deg);margin-right:var(--mx-s2)}
+#menza-replay .mx-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:var(--mx-s3);flex-wrap:wrap}
+#menza-replay .mx-settings{display:grid;gap:var(--mx-s4);border-top:1px solid var(--mx-border);padding-top:var(--mx-s4)}
+#menza-replay .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mx-s4)}#menza-replay .choices>*,#menza-replay .field{min-width:0}
+#menza-replay fieldset{padding:0;border:0;min-width:0}#menza-replay legend,#menza-replay .form-label{font-size:var(--mx-small);color:var(--mx-muted);font-weight:400;margin:0 0 var(--mx-s2);padding:0;float:none;width:auto}
+#menza-replay .mx-segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--mx-s1);padding:var(--mx-s1);background:var(--mx-surface);border-radius:var(--mx-control-radius)}
+#menza-replay .mx-cashiers{grid-template-columns:repeat(6,minmax(0,1fr))}
+#menza-replay button.btn,#menza-replay select.form-select{font:inherit;font-size:var(--mx-body);min-height:var(--mx-target);border:1px solid var(--mx-border);border-radius:var(--mx-control-radius);padding:var(--mx-s2) var(--mx-s3);background:var(--mx-raised);color:var(--mx-ink);box-shadow:none;white-space:normal;line-height:1.35;transition:background var(--mx-fast) var(--mx-ease),border-color var(--mx-fast) var(--mx-ease);cursor:pointer}
+#menza-replay button.btn:hover{background:var(--mx-surface);border-color:var(--mx-muted)}
+#menza-replay button.btn[aria-pressed=true],#menza-replay button.btn-primary{background:var(--mx-ink);color:var(--mx-bg);border-color:var(--mx-ink)}
+#menza-replay .mx-segments button.btn{width:100%;padding:var(--mx-s2);min-width:0;border-color:transparent;background:transparent}
+#menza-replay .mx-segments button.btn[aria-pressed=true]{background:var(--mx-ink);color:var(--mx-bg)}
+#menza-replay .mx-segments button.btn[aria-pressed=false]:hover{background:var(--mx-raised)}
+#menza-replay select.form-select{width:100%;padding-right:var(--mx-s6);background-image:none;appearance:auto}
+#menza-replay :is(button,select,input,summary,a):focus-visible{outline:2px solid var(--mx-ink);outline-offset:3px}
+#menza-replay input.form-range{appearance:auto;accent-color:var(--mx-ink);height:var(--mx-target);width:100%;background:transparent;cursor:pointer}
+#menza-replay .form-check{display:flex;gap:var(--mx-s3);align-items:center;min-height:var(--mx-target);padding:var(--mx-s2) 0;margin:0;font-size:var(--mx-body);cursor:pointer}
+#menza-replay input.form-check-input{appearance:auto;accent-color:var(--mx-ink);width:20px;height:20px;min-width:20px;margin:0;float:none;box-shadow:none;border:0;background:none;cursor:pointer}
+#menza-replay details{border-top:1px solid var(--mx-border);padding-top:var(--mx-s2)}#menza-replay summary{min-height:var(--mx-target);padding:var(--mx-s2) 0;font-size:var(--mx-body);cursor:pointer}
+#menza-replay details>div{margin-top:var(--mx-s3)}#menza-replay .source-map{display:block;width:100%}
+#menza-replay a{color:var(--mx-ink);text-decoration:underline;text-underline-offset:3px}#menza-replay .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#menza-replay .mx-history{display:grid;gap:var(--mx-s2)}#menza-replay .mx-graph-detail{min-height:24px;font-size:var(--mx-small);color:var(--mx-muted);font-variant-numeric:tabular-nums}
+@media(max-width:560px){#menza-replay .choices{grid-template-columns:1fr}#menza-replay .mx-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#menza-replay .mx-cashiers{grid-template-columns:repeat(3,minmax(0,1fr))}#menza-replay .heading{padding-right:92px;align-items:flex-start}#menza-replay .mx-monogram{display:none}#menza-replay .mx-stat{padding:var(--mx-s3)}#menza-replay .mx-toolbar{align-items:flex-start}#menza-replay .mx-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}#menza-replay .mx-views button.btn{width:100%}#menza-replay .mx-player .timeline,#menza-replay .mx-player .timeline-wrap{order:3;flex-basis:100%}#menza-replay .mx-player .speed,#menza-replay .mx-player .speed-wrap{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){#menza-replay *,#menza-replay *::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+
+#menza-replay .scene .zone{fill:var(--mx-bg)}
+#menza-replay .scene .zone-title{font-size:var(--mx-body);font-weight:500;fill:var(--mx-ink)}
+#menza-replay .scene .zone-value{font-size:var(--mx-section);font-weight:500;fill:var(--mx-ink)}
+#menza-replay .scene .station-label{font-size:var(--mx-small);fill:var(--mx-ink)}
+#menza-replay .scene .terminal{fill:var(--mx-muted)}
+#menza-replay .scene .station{stroke:var(--mx-muted)}
+#menza-replay .scene .island{fill:color-mix(in srgb,var(--mx-ink) 7%,var(--mx-bg));stroke:none}
+#menza-replay .scene .route{stroke:var(--mx-muted);stroke-width:1}
+#menza-replay .history .curve{stroke-width:1.5}
+#menza-replay .history .guide{stroke:var(--mx-border);stroke-width:1}
+#menza-replay .history .hover-cursor{stroke:var(--mx-muted);stroke-width:1;stroke-dasharray:3 3}
+#menza-replay .history .cursor{stroke:var(--mx-ink);stroke-width:1.5}
+
+#menza-replay .line-mark{color:var(--mx-series-1)}#menza-replay .cash-mark{color:var(--mx-series-2)}#menza-replay .lost-mark{color:var(--mx-series-3)}#menza-replay .finished-mark{color:var(--mx-series-4)}
+#menza-replay .person-head{stroke:currentColor;stroke-width:1.2}#menza-replay .person-head.serving{fill:var(--mx-bg)}
+#menza-replay select.form-select{white-space:nowrap;line-height:normal}#menza-replay .speed,#menza-replay .speed-wrap{width:132px}
+</style>
+<div class="heading"><div class="mx-monogram" aria-hidden="true">X</div><div><div class="mx-eyebrow">MENDELU · simulace provozu</div><h2>Výdejna X</h2><div class="mx-caption">Půdorys a fronty</div></div></div>
+<div class="mx-status"><span class="mx-status-label">ILUSTRAČNÍ PARAMETRY — nejsou naměřená data</span><span id="menza-origin"></span></div>
+<section class="mx-scene-block" aria-label="Přehrávání toku strávníků">
+ <div class="mx-toolbar"><div class="mx-counters"><span>Přišlo <strong id="menza-arrived">0</strong></span><span>Fronta na tácy <strong id="menza-q1-live">0</strong></span><span>Fronta k platbě <strong id="menza-q2-live">0</strong></span></div><span class="mx-caption" id="menza-phase"></span></div>
+ <div class="mx-viewport stage" id="menza-stage"><svg class="scene" id="menza-scene" role="img" aria-labelledby="menza-scene-title menza-scene-desc"><title id="menza-scene-title">Schematické přehrávání provozu výdejny X</title><desc id="menza-scene-desc">Fronty a obslužná místa. Jedna postava představuje jednoho člověka.</desc><defs><marker id="menza-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5 1 9" fill="none" stroke="var(--mx-muted)" stroke-width="1.3"/></marker></defs><g id="menza-floor"></g><g id="menza-stations"></g><g id="menza-people"></g><g id="menza-labels"></g></svg></div>
+ <div class="legend"><span class="key"><span class="key-mark" aria-hidden="true"></span>Výdej</span><span class="key"><span class="key-mark cash" aria-hidden="true"></span>Platba</span><span class="key"><span class="key-mark lost" aria-hidden="true"></span>Odmítnutí</span><span class="key"><span class="key-mark done" aria-hidden="true"></span>Do jídelny</span><span>1 postava = 1 člověk · prázdný střed značky = obsluha</span></div>
+ <div class="mx-player">
+  <div class="mx-time-heading"><label class="form-label" for="menza-time">Čas <strong class="mx-clock" id="menza-clock">11:20:00</strong></label><span class="mx-caption" id="menza-end"></span></div>
+  <div class="player-row"><button type="button" class="btn btn-primary mx-play" id="menza-play" aria-pressed="false">Přehrát</button><div class="timeline-wrap"><input type="range" class="form-range" id="menza-time" min="-5" max="240" step="0.05" value="-5" aria-label="Čas od otevření v minutách"></div><div class="speed-wrap"><label class="sr-only" for="menza-speed">Rychlost přehrávání</label><select class="form-select" id="menza-speed"><option value="1">1 min/s</option><option value="3" selected>3 min/s</option><option value="6">6 min/s</option><option value="12">12 min/s</option></select></div></div>
+  <div class="mx-caption tabular-nums" id="menza-relative"></div>
+ </div>
+</section>
+<section class="mx-history" aria-label="Vývoj front">
+ <div class="mx-section-heading"><h3>Jak rostou fronty</h3><span class="mx-caption">Počet čekajících</span></div>
+ <svg class="history cursor-interaction" id="menza-history" role="img" aria-label="Počet čekajících v čase. Plná čára: tácy. Přerušovaná: pokladny. Čas lze vybrat i posuvníkem."></svg>
+ <div class="mx-graph-detail" id="menza-history-detail">Najeď nebo klepni do grafu pro přesné hodnoty.</div>
+</section>
+<section aria-label="Metriky vybraného průběhu"><div class="mx-metrics">
+ <div class="mx-stat"><span class="mx-stat-label">Průměrné čekání · celý běh</span><div class="mx-value"><span id="menza-mean">0,00</span> <span class="mx-unit">min</span></div><div class="mx-goal"><span class="mx-goal-mark" aria-hidden="true"></span><span id="menza-goal"></span><div class="mx-caption">Cíle 3 a 5 min</div></div></div>
+ <div class="mx-stat"><span class="mx-stat-label">P95 čekání · celý běh</span><div class="mx-value"><span id="menza-p95">0,00</span> <span class="mx-unit">min</span></div></div>
+ <div class="mx-stat"><span class="mx-stat-label">Zaplatilo · do tohoto času</span><div class="mx-value"><span id="menza-done">0</span> <span class="mx-unit">osob</span></div></div>
+ <div class="mx-stat"><span class="mx-stat-label">Odmítnuto · do tohoto času</span><div class="mx-value"><span id="menza-lost">0</span> <span class="mx-unit">osob</span></div></div>
+ <div class="mx-stat"><span class="mx-stat-label">Max. fronta na tácy</span><div class="mx-value"><span id="menza-max-q1">0</span> <span class="mx-unit">osob</span></div><span class="mx-caption">Celý přehrávaný běh</span></div>
+ <div class="mx-stat"><span class="mx-stat-label">Max. fronta k platbě</span><div class="mx-value"><span id="menza-max-q2">0</span> <span class="mx-unit">osob</span></div><span class="mx-caption">Celý přehrávaný běh</span></div>
+</div><div class="mx-caption" id="menza-wait-parts"></div><div class="sr-only" id="menza-result"></div></section>
+<section class="mx-settings" aria-label="Nastavení experimentu"><div class="mx-section-heading"><h3>Scénář</h3><span class="mx-caption">Jeden průběh · stejné náhodné vstupy</span></div>
+ <div class="choices"><fieldset><legend>Konce výuky</legend><div class="mx-segments" role="group" aria-label="Konce výuky"><button class="btn" id="menza-wave-staggered" type="button" aria-pressed="true">Podle bloků</button><button class="btn" id="menza-wave-simultaneous" type="button" aria-pressed="false">Naráz</button></div><select hidden aria-hidden="true" class="form-select" id="menza-waves"><option value="staggered">Konce 10:50, 12:50, 14:50</option><option value="simultaneous">Všechna výuka naráz</option></select></fieldset><div><label class="form-label" for="menza-day">Provozní den a otevírací doba</label><select class="form-select" id="menza-day"></select></div></div>
+ <fieldset><legend>Otevřené pokladny v modelu</legend><div class="mx-segments mx-cashiers" role="group" aria-label="Počet pokladen"><button class="btn" type="button" id="menza-cashier-1" aria-pressed="false" aria-label="1 pokladna">1</button><button class="btn" type="button" id="menza-cashier-2" aria-pressed="false" aria-label="2 pokladny">2</button><button class="btn" type="button" id="menza-cashier-3" aria-pressed="false" aria-label="3 pokladny">3</button><button class="btn" type="button" id="menza-cashier-4" aria-pressed="false" aria-label="4 pokladny">4</button><button class="btn" type="button" id="menza-cashier-5" aria-pressed="false" aria-label="5 pokladen">5</button><button class="btn" type="button" id="menza-cashier-3s" aria-pressed="false" aria-label="3 běžné pokladny a 1 samoobslužná">3 + S</button></div><select hidden aria-hidden="true" class="form-select" id="menza-cashiers"><option value="1">1 běžná pokladna</option><option value="2">2 běžné pokladny</option><option value="3" selected>3 běžné pokladny</option><option value="4">4 běžné pokladny</option><option value="5">5 běžných pokladen</option><option value="3s">3 běžné + 1 samoobslužná</option></select><div class="mx-caption" id="menza-cashier-note"></div></fieldset>
+ <div><label class="form-label" for="menza-trays">Samostatná místa na tácy</label><select class="form-select" id="menza-trays"><option value="1">1 místo</option><option value="2">2 místa</option><option value="3">3 místa</option><option value="4">4 místa</option></select></div>
+ <label class="form-check"><input type="checkbox" class="form-check-input" id="menza-balk" checked><span class="form-check-label" id="menza-balk-label">Odchod při 80 čekajících před tácy</span></label>
+</section>
+<div class="mx-caption">Rozmístění výdeje a pokladen je schematické podle fotografií. Přesuny jsou animované; časy a počty odpovídají modelu.</div>
+<details><summary class="cursor-interaction">Skutečný půdorys z mapy MENDELU</summary><div class="text-small">Po zavření: žádné nové příchody; dokončení obsluhy čekajících je předpoklad modelu. Fronta se tvoří od 10:55, výdej otevírá v 11:00. Experiment špičky sleduje příchody do 13:30.</div><p class="text-small" id="menza-demand-note"></p><p class="text-small" id="menza-network-note"></p><p class="text-small"><a id="menza-population-source" target="_blank" rel="noopener">Populace AF, LDF a PEF · statistiky MENDELU 2025</a></p><div class="text-small"><a id="menza-hours-source" target="_blank" rel="noopener">Otevírací doba · SKM MENDELU</a><span id="menza-hours-checked"></span></div><div><!--MENZA_FLOORPLAN--></div><div class="text-small text-muted">Zvýrazněna výdejna a jídelna. Provozní polohy pokladen a trasy strávníků nejsou v mapě uvedené.</div><div class="text-small"><a href="https://mm.mendelu.cz/mapwidget?selectedBuilding=465899&amp;selectedFloor=479934&amp;selectedPlace=479958" target="_blank" rel="noopener">Mapa MENDELU</a> · <a href="https://skm.mendelu.cz/stravovani/stravovaci-zarizeni/28003-vydejna-jidel-v-arealu-univerzity-objekt-x" target="_blank" rel="noopener">Informace o výdejně</a></div></details>
+<div class="sr-only" id="menza-announcement" aria-live="polite" aria-atomic="true"></div>
+<script type="application/json" id="menza-dataset"><!--MENZA_DATA--></script>
+<script>
+/*MENZA_REPLAY_DATA*/
+(async () => {
+ const root=document.getElementById('menza-replay'), $=id=>root.querySelector('#menza-'+id);
+ const R=globalThis.MenzaReplayData,data=await R.load(JSON.parse($('dataset').textContent)), ns='http://www.w3.org/2000/svg';
+ $('day').innerHTML=Object.entries(data.openingHours).map(([key,h])=>`<option value="${key}">${h.label} · ${R.clock(data,{day:key},0)}–${R.clock(data,{day:key},h.close-h.open)}</option>`).join('');$('day').value=data.defaultDay;
+ $('demand-note').textContent=data.demandNote;$('network-note').textContent=data.networkNote;$('trays').value=String(data.defaultTrays);$('population-source').setAttribute('href',data.populationSource);$('hours-source').setAttribute('href',data.hoursSource);$('hours-checked').textContent=' · ověřeno '+data.hoursChecked;
+ // Prezentační konstanty; žádné nové události ani změny údajů SimPy.
+ const ui={motion:240,targets:[3,5]},numberFrames=new Map();
+ function tuneTheme(){
+  if(!root.style?.setProperty)return;
+  const probe=document.createElement('span'),sample=document.createElement('canvas').getContext('2d');root.append(probe);let backdrop=window.matchMedia('(prefers-color-scheme: dark)').matches?[24,24,24]:[255,255,255];
+  const read=expression=>{probe.style.color=expression;sample.clearRect(0,0,1,1);sample.fillStyle=getComputedStyle(probe).color;sample.fillRect(0,0,1,1);const rgba=Array.from(sample.getImageData(0,0,1,1).data),alpha=rgba[3]/255;return rgba.slice(0,3).map((v,i)=>Math.round(v*alpha+backdrop[i]*(1-alpha)));};
+  const mix=(a,b,k)=>a.map((v,i)=>Math.round(v+(b[i]-v)*k));
+  const lum=a=>a.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+  const contrast=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+  const bg=read('var(--mx-bg)');backdrop=bg;const ink=read('var(--foreground,light-dark(#202522,#f3f5f3))');
+  const neutral=contrast([0,0,0],bg)>contrast([255,255,255],bg)?[0,0,0]:[255,255,255];
+  const safe=(color,backgrounds,minimum)=>{for(let i=0;i<=100;i++){const c=mix(color,neutral,i/100);if(backgrounds.every(b=>contrast(c,b)>=minimum))return c;}return neutral;};
+  const fg=safe(ink,[bg],7),surface=mix(bg,fg,.03),floor=mix(surface,fg,.10);
+  const set=(key,value)=>root.style.setProperty(key,`rgb(${value.join(',')})`);
+  set('--mx-ink',fg);set('--mx-muted',safe(read('var(--muted-foreground,light-dark(#54615a,#b6c0b9))'),[bg,surface],4.6));
+  ['#1766a0','#a65309','#27704b','#a3447f'].forEach((fallback,i)=>set('--mx-series-'+(i+1),safe(safe(read(`var(--viz-series-${i+1},${fallback})`),[bg,surface,floor],4.6),[mix(surface,fg,.22)],3.1)));
+  probe.remove();
+ }
+ function setNumber(key,value,decimals=0){
+  const el=$(key),format=n=>n.toLocaleString('cs-CZ',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}),old=el.displayValue;
+  cancelAnimationFrame(numberFrames.get(key));el.displayValue=value;
+  if(reduced||!el.animate||!Number.isFinite(old)||old===value){el.textContent=format(value);return;}
+  const start=performance.now();
+  const tick=now=>{const k=Math.min(1,(now-start)/ui.motion);el.textContent=format(old+(value-old)*(1-(1-k)**3));if(k<1)numberFrames.set(key,requestAnimationFrame(tick));};
+  numberFrames.set(key,requestAnimationFrame(tick));
+ }
+ function peakQueue(start,end){
+  const events=new Map();for(const r of scenario.records)if(r.length>1&&r[end]>r[start]){events.set(r[start],(events.get(r[start])||0)+1);events.set(r[end],(events.get(r[end])||0)-1);}
+  let count=0,max=0;for(const [,delta]of [...events].sort((a,b)=>a[0]-b[0])){count+=delta;max=Math.max(max,count);}return max;
+ }
+ function syncPresentation(){
+  for(const c of ['1','2','3','4','5','3s'])$('cashier-'+c).setAttribute('aria-pressed',String($('cashiers').value===c));
+  for(const w of ['staggered','simultaneous'])$('wave-'+w).setAttribute('aria-pressed',String($('waves').value===w));
+  $('wait-parts').textContent='Čekání obsloužených podle místa [min]: '+['Tácy','Jídlo','Salát','Pití','Pokladna'].map((name,i)=>name+' '+scenario.waitParts[i].toLocaleString('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2})).join(' · ');
+  setNumber('mean',scenario.wait,2);setNumber('p95',scenario.p95,2);setNumber('max-q1',peakQueue(0,1));setNumber('max-q2',peakQueue(2,3));
+  $('goal').textContent=scenario.wait<=ui.targets[0]?'Splněn i cíl 3 min':scenario.wait<=ui.targets[1]?'Splněn cíl 5 min':'Nad cílem 5 min';
+  $('cashier-note').textContent=$('cashiers').value==='3s'?'3 běžné + 1 samoobslužná · hypotetické rozšíření':Number($('cashiers').value)<=2?'Projekt obsahuje 2 pokladní moduly.':'Hypotetické rozšíření nad 2 projektované moduly.';
+ }
+ function wireSegments(selectVariant,saveVariant){
+  for(const [group,values,control]of [['cashier',['1','2','3','4','5','3s'],'cashiers'],['wave',['staggered','simultaneous'],'waves']])for(const value of values){
+   $(group+'-'+value).addEventListener('click',()=>{$(control).value=value;selectVariant();saveVariant();});
+  }
+ }
+ function elapsed(at){const seconds=Math.floor(Math.abs(at)*60);return`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;}
+
+ const fmt=n=>n.toLocaleString('cs-CZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const motionMedia=window.matchMedia('(prefers-reduced-motion: reduce)');let reduced=motionMedia.matches;
+ motionMedia.addEventListener?.('change',e=>{reduced=e.matches;});
+ const put=(parent,tag,attrs={},value='')=>{const n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(value!=='')n.textContent=value;parent.append(n);return n;};
+ const label=(parent,x,y,value,cls='',anchor='start')=>put(parent,'text',{x,y,class:cls,'text-anchor':anchor},value);
+ const controls={trays:$('trays'),day:$('day'),cashiers:$('cashiers'),waves:$('waves'),balk:$('balk'),slider:$('time'),speed:$('speed'),play:$('play')};
+ let scenario,time=data.arrivalStart,playing=false,frame=0,last=0,width=736,L,H,people=new Map(),lineSlots=[],cashSlots=[],traySlots=[],extraSlots=[],labels={},lastPaint=0;
+ $('origin').textContent=`seed ${data.seed}`;
+ $('balk-label').textContent=`Odchod při ${data.balkLimit} čekajících před tácy`;
+
+ function stateAt(at){return R.stateAt(scenario,at);}
+ function queuePoint(a,rank){const col=rank%a.cols,row=Math.floor(rank/a.cols);return{x:a.x+(row%2?a.cols-1-col:col)*a.gap*(a.reverse?-1:1),y:a.y+row*a.gap};}
+ function geometry(w){
+  const small=w<560,pad=16,gutter=24,count=scenario.cashiers+scenario.selfCheckouts;
+  let zones;
+  if(small){
+   zones={q1:{x:pad,y:16,w:w-2*pad,h:240},line:{x:pad,y:280,w:w-2*pad,h:440},q2:{x:pad,y:744,w:w-2*pad,h:180},cash:{x:pad,y:948,w:w-2*pad,h:176}};
+  }else{
+   const zw=(w-2*pad-gutter)/2,topH=440;
+   zones={q1:{x:pad,y:16,w:zw,h:topH},line:{x:pad+zw+gutter,y:16,w:zw,h:topH},q2:{x:pad+zw+gutter,y:topH+40,w:zw,h:180},cash:{x:pad,y:topH+40,w:zw,h:180}};
+  }
+  const q=z=>{const cols=Math.max(6,Math.floor((z.w-32)/18)),rows=small?4:5;return{x:z.x+20,y:z.y+78,cols,gap:18,reverse:false,max:cols*rows};};
+  const seats=(z,n,cols)=>Array.from({length:n},(_,i)=>({x:z.x+16+(i%cols+.5)*(z.w-32)/cols,y:z.y+84+Math.floor(i/cols)*48}));
+  const cashCols=Math.min(count,small?3:6),ch=Math.max(zones.cash.h,76+Math.ceil(count/cashCols)*48);zones.cash.h=ch;
+  const h=Math.max(...Object.values(zones).map(z=>z.y+z.h))+42;
+  const foods=seats(zones.line,data.foodNames.length,3).map((p,i)=>({...p,y:zones.line.y+98+Math.floor(i/3)*130}));
+  const extras=seats(zones.line,2,2).map(p=>({...p,y:zones.line.y+358}));
+  const trays=seats(zones.q1,scenario.trayStations,scenario.trayStations).map(p=>({...p,y:zones.q1.y+zones.q1.h-54}));
+  return{small,w,h,zones,q1:q(zones.q1),q2:q(zones.q2),line:foods,extras,trays,cash:seats(zones.cash,count,cashCols),
+   entry:{x:zones.q1.x+14,y:zones.q1.y+70},reject:{x:zones.q1.x+zones.q1.w-14,y:zones.q1.y+zones.q1.h-12},exit:{x:zones.cash.x+zones.cash.w/2,y:h-23},
+   q1title:{x:zones.q1.x+16,y:zones.q1.y+49},lineTitle:{x:zones.line.x+16,y:zones.line.y+24},q2title:{x:zones.q2.x+16,y:zones.q2.y+49},cashTitle:{x:zones.cash.x+16,y:zones.cash.y+49},
+   q1more:{x:zones.q1.x+16,y:zones.q1.y+zones.q1.h-12},q2more:{x:zones.q2.x+16,y:zones.q2.y+zones.q2.h-12}};
+ }
+ function station(p,i,type,self=false){
+  const g=put($('stations'),'g'),box=put(g,'rect',{x:p.x-18,y:p.y-16,width:36,height:28,rx:type==='cash'?3:7,class:`station ${type}`});
+  if(type==='cash'){put(g,'rect',{x:p.x-8,y:p.y-23,width:16,height:8,rx:2,class:'terminal'});}
+  label(g,p.x,p.y+2,self?'S':typeof i==='string'?i:String(i+1),'station-label','middle');
+  const progress=put(g,'rect',{x:p.x-16,y:p.y+9,width:0,height:3,rx:1,class:type==='line'?'line-mark':'cash-mark'});return{box,progress,position:p};
+ }
+ function buildFloor(){
+  width=Math.max(280,Math.round($('stage').getBoundingClientRect().width||736));L=geometry(width);
+  $('scene').setAttribute('viewBox',`0 0 ${width} ${L.h}`);$('scene').setAttribute('height',L.h);
+  ['floor','stations','people','labels'].forEach(id=>$(id).replaceChildren());people=new Map();labels={};
+  const floor=$('floor'),g=$('labels'),arrow=d=>put(floor,'path',{d,class:'route','marker-end':'url(#menza-arrow)'});
+  const titles={q1:'01 · Tácy',line:'02 · Jídlo a doplňky',q2:'03 · Fronta k platbě',cash:'04 · Pokladny'};
+  for(const [key,z]of Object.entries(L.zones)){
+   put(floor,'rect',{x:z.x,y:z.y,width:z.w,height:z.h,rx:10,class:'zone'});
+   label(g,z.x+16,z.y+24,titles[key],'zone-title');
+   labels[key]=label(g,z.x+16,z.y+49,'','zone-value');
+  }
+  const z=L.zones;
+  if(L.small){for(const [a,b]of [[z.q1,z.line],[z.line,z.q2],[z.q2,z.cash]])arrow(`M${width/2} ${a.y+a.h+5}V${b.y-5}`);}
+  else{arrow(`M${z.q1.x+z.q1.w+4} ${z.q1.y+94}H${z.line.x-4}`);arrow(`M${z.line.x+z.line.w/2} ${z.line.y+z.line.h+4}V${z.q2.y-4}`);arrow(`M${z.q2.x-4} ${z.q2.y+94}H${z.cash.x+z.cash.w+4}`);}
+  arrow(`M${L.exit.x} ${z.cash.y+z.cash.h+3}V${L.exit.y-10}`);label(g,L.exit.x,L.h-8,'Do jídelny','text-small minor','middle');
+  labels.q1more=label(g,L.q1more.x,L.q1more.y,'','text-small minor');labels.q2more=label(g,L.q2more.x,L.q2more.y,'','text-small minor');
+  const byRow=new Map();L.line.forEach(p=>{if(!byRow.has(p.y))byRow.set(p.y,[]);byRow.get(p.y).push(p);});
+  for(const [y,row]of byRow){put(floor,'rect',{x:row[0].x-22,y:y-20,width:row.at(-1).x-row[0].x+44,height:34,rx:8,class:'island'});}
+  // Jemné šipky v levém okraji fronty ukazují postup směrem k obsluze.
+  for(const area of [L.q1,L.q2])for(let row=1;row<3;row++)arrow(`M${area.x-11} ${area.y+row*area.gap+4}V${area.y+row*area.gap-7}`);
+  lineSlots=L.line.map((p,i)=>station(p,i,'line'));cashSlots=L.cash.map((p,i)=>station(p,i,'cash',i>=scenario.cashiers));
+  traySlots=L.trays.map((p,i)=>station(p,i,'line'));extraSlots=L.extras.map((p,i)=>station(p,i?'Pití':'Salát','line'));
+  labels.food=L.line.map((p,i)=>label(g,p.x,p.y-30,`Jídlo ${i+1}`,'text-small','middle'));
+  labels.foodq=L.line.map(p=>label(g,p.x,p.y+77,'','text-small minor','middle'));
+  labels.extraq=L.extras.map(p=>label(g,p.x,p.y+64,'','text-small minor','middle'));
+  labels.trayq=L.trays.map(p=>label(g,p.x,p.y-28,'','text-small minor','middle'));
+ }
+ function queueHistory(){const events=new Map(),event=t=>{if(!events.has(t))events.set(t,[0,0]);return events.get(t);};
+  scenario.records.forEach(r=>{if(r.length===1)return;if(r[1]>r[0]){event(r[0])[0]++;event(r[1])[0]--;}if(r[3]>r[2]){event(r[2])[1]++;event(r[3])[1]--;}});
+  const rows=[[scenario.start,0,0]];let a=0,b=0;[...events].sort((x,y)=>x[0]-y[0]).forEach(([t,d])=>{a+=d[0];b+=d[1];rows.push([t,a,b]);});rows.push([scenario.end,0,0]);return rows;}
+ function buildHistory(){
+  const svg=$('history');svg.replaceChildren();const w=width,h=190,left=36,right=16,top=38,bottom=26,rows=queueHistory(),max=Math.ceil(Math.max(10,...rows.map(r=>Math.max(r[1],r[2])))/25)*25,pw=w-left-right,ph=h-top-bottom,x=t=>left+pw*(t-scenario.start)/(scenario.end-scenario.start),y=n=>top+ph*(1-n/max);
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);
+  [0,max/2,max].forEach(n=>{put(svg,'line',{x1:left,y1:y(n),x2:w-right,y2:y(n),class:'grid'});label(svg,left-8,y(n)+4,String(n),'text-small minor','end');});
+  const ticks=w<450?3:5;for(let i=0;i<ticks;i++){const t=scenario.start+(scenario.end-scenario.start)*i/(ticks-1);label(svg,x(t),h-5,R.clock(data,scenario,t),'text-small minor',i===0?'start':i===ticks-1?'end':'middle');}
+  const path=i=>{let d=`M${x(scenario.start)} ${y(0)}`;rows.slice(1).forEach(r=>d+=`H${x(r[0])}V${y(r[i])}`);return d;};
+  put(svg,'path',{d:path(1),class:'curve line'});put(svg,'path',{d:path(2),class:'curve cash'});
+  // Popisky jsou pevně ukotvené nad plochou; vodítka míří k vrcholům příslušné série.
+  [1,2].forEach((series,index)=>{const peak=rows.reduce((a,b)=>b[series]>a[series]?b:a,rows[0]),lx=index?w-right:left;
+   put(svg,'line',{x1:lx,y1:23,x2:x(peak[0]),y2:y(peak[series]),class:'guide'});
+   label(svg,lx,15,series===1?'Tácy · plná čára':'Platba · přerušovaná','text-small',index?'end':'start');
+  });
+  const hover=put(svg,'line',{x1:0,x2:0,y1:top,y2:h-bottom,class:'hover-cursor',visibility:'hidden'});
+  const cursor=put(svg,'line',{x1:x(time),x2:x(time),y1:top,y2:h-bottom,class:'cursor'}),dots=[put(svg,'circle',{r:4,class:'line-mark'}),put(svg,'rect',{width:8,height:8,rx:1,class:'cash-mark'})];
+  H={x,y,cursor,dots,hover,left,pw,rows};
+ }
+ function inspectHistory(at){
+  const row=H.rows.reduce((last,r)=>r[0]<=at?r:last,H.rows[0]);
+  $('history-detail').textContent=`${R.clock(data,scenario,at,true)} · Tácy ${row[1]} osob · Platba ${row[2]} osob`;
+  H.hover.setAttribute('x1',H.x(at));H.hover.setAttribute('x2',H.x(at));H.hover.setAttribute('visibility','visible');
+ }
+ function targets(s){const result=new Map(),add=(id,p,stage,color,progress=0)=>result.set(id,{...p,stage,color,progress});
+  const perCols=Math.max(1,Math.floor((L.zones.q1.w-32)/scenario.trayStations/18)),perMax=perCols*(L.small?4:5);
+  L.q1.max=perMax*scenario.trayStations;
+  L.trays.forEach((p,i)=>s.q1.filter(id=>scenario.records[id][14]===i).slice(0,perMax).forEach((id,j)=>add(id,{x:p.x+((j%perCols)-(perCols-1)/2)*18,y:L.q1.y+Math.floor(j/perCols)*18},'q1','line')));
+  s.q2.slice(0,L.q2.max).forEach((id,i)=>add(id,queuePoint(L.q2,i),'q2','cash'));
+  s.detail.tray.forEach(id=>{const r=scenario.records[id],p=L.trays[r[14]];add(id,{x:p.x,y:p.y+25},'tray','line',(time-r[1])/(r[7]-r[1]));});
+  s.detail.food.forEach(id=>{const r=scenario.records[id],p=L.line[r[6]];add(id,{x:p.x,y:p.y+25},'food','line',(time-r[8])/(r[9]-r[8]));});
+  L.line.forEach((p,i)=>s.detail.foodq.filter(id=>scenario.records[id][6]===i).slice(0,3).forEach((id,j)=>add(id,{x:p.x+(j-1)*16,y:p.y+50},'foodq','line')));
+  ['salad','drink'].forEach((stage,i)=>{const p=L.extras[i],start=i?12:10;
+   s.detail[stage].forEach(id=>{const r=scenario.records[id];add(id,{x:p.x,y:p.y+25},stage,'line',(time-r[start])/(r[start+1]-r[start]));});
+   s.detail[stage+'q'].slice(0,3).forEach((id,j)=>add(id,{x:p.x+(j-1)*16,y:p.y+45},stage+'q','line'));
+  });
+  s.cash.forEach(id=>{const r=scenario.records[id],p=L.cash[r[5]];add(id,{x:p.x,y:p.y+25},'cash','cash',(time-r[3])/(r[4]-r[3]));});
+  s.leaving.slice(-12).forEach(id=>{const r=scenario.records[id],p=L.cash[r[5]],k=Math.min(1,time-r[4]),lane=(id%5-2)*13;add(id,{x:p.x+(L.exit.x+lane-p.x)*k,y:p.y+36+(L.exit.y-14-p.y-36)*k},'done','finished');});
+  s.rejected.slice(-12).forEach(id=>{const k=Math.min(1,time-scenario.records[id][0]);add(id,{x:L.entry.x+(L.reject.x-L.entry.x)*k,y:L.entry.y+(L.reject.y-L.entry.y)*k},'lost','lost');});return result;
+ }
+ function drawPeople(next,smooth,dt){const amount=smooth&&!reduced?Math.min(1,dt/ui.motion):1;
+  for(const [id,p] of people)if(!next.has(id)){p.node.remove();people.delete(id);}
+  for(const [id,target] of next){let p=people.get(id);if(!p){const node=put($('people'),'g',{class:`person ${target.color}-mark`});const head=put(node,'path',{class:'person-head'});put(node,'rect',{x:-4.1,y:0,width:8.2,height:7.4,rx:3.5});const tray=put(node,'rect',{x:1.5,y:1.7,width:4.8,height:2.2,rx:.7,class:'tray'}),source=smooth&&time-scenario.records[id][0]<1?L.entry:target;p={node,tray,head,x:source.x,y:source.y};people.set(id,p);}
+   p.x+=(target.x-p.x)*amount;p.y+=(target.y-p.y)*amount;p.node.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);p.node.setAttribute('class',`person ${target.color}-mark`);p.tray.setAttribute('visibility',!['q1','tray','lost'].includes(target.stage)?'visible':'hidden');
+   const paths={circle:'M-3 -4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',square:'M-3 -7H3V-1H-3Z',triangle:'M0 -8L4 -1H-4Z',diamond:'M0 -8L4 -4 0 0 -4 -4Z'},shape=['q2','cash'].includes(target.stage)?'square':target.stage==='lost'?'triangle':target.stage==='done'?'diamond':'circle';
+   p.head.setAttribute('d',paths[shape]);p.head.setAttribute('class','person-head'+(['tray','food','salad','drink','cash'].includes(target.stage)?' serving':''));
+  }
+ }
+ function paint(smooth=false,dt=16,announce=false){const s=stateAt(time),next=targets(s);drawPeople(next,smooth,dt);
+  const activeLine=new Map(s.detail.food.map(id=>[scenario.records[id][6],id])),activeCash=new Map(s.cash.map(id=>[scenario.records[id][5],id])),activeTray=new Map(s.detail.tray.map(id=>[scenario.records[id][14],id])),activeExtra=new Map([[0,s.detail.salad[0]],[1,s.detail.drink[0]]]);
+  [[lineSlots,activeLine,'line'],[cashSlots,activeCash,'cash'],[traySlots,activeTray,'line'],[extraSlots,activeExtra,'line']].forEach(([slots,active,type])=>slots.forEach((slot,i)=>{const id=active.get(i);slot.box.setAttribute('class',`station ${type}${id!==undefined?' busy':''}`);slot.progress.setAttribute('width',id!==undefined?Math.max(0,Math.min(34,next.get(id).progress*34)):0);}));
+  labels.q1.textContent=`${s.q1.length} čeká · ${scenario.trayStations} ${scenario.trayStations===1?'místo':'místa'}`;labels.q2.textContent=`${s.q2.length} čeká`;labels.line.textContent=`${s.detail.food.length} / 5 vydává`;labels.cash.textContent=`${s.cash.length} / ${cashSlots.length} obsazeno`;
+  labels.foodq.forEach((l,i)=>l.textContent=`čeká ${s.detail.foodq.filter(id=>scenario.records[id][6]===i).length}`);
+  labels.extraq.forEach((l,i)=>l.textContent=`čeká ${s.detail[i?'drinkq':'saladq'].length}`);
+  labels.trayq.forEach((l,i)=>l.textContent=`čeká ${s.q1.filter(id=>scenario.records[id][14]===i).length}`);
+  const hiddenTrays=s.q1.length-[...next.values()].filter(p=>p.stage==='q1').length;
+  labels.q1more.textContent=hiddenTrays?`+ ${hiddenTrays} mimo výřez`:'';labels.q2more.textContent=s.q2.length>L.q2.max?`+ ${s.q2.length-L.q2.max} mimo výřez`:'';
+  $('relative').textContent=elapsed(time)+(time<0?' do otevření':' od otevření');$('q1-live').textContent=s.q1.length;$('q2-live').textContent=s.q2.length;
+  ['arrived','done','lost'].forEach(k=>$(k).textContent=s[k]);controls.slider.value=time;$('clock').textContent=R.clock(data,scenario,time,true);controls.slider.setAttribute('aria-valuetext',$('clock').textContent);
+  $('phase').textContent=R.phase(scenario,time);H.cursor.setAttribute('x1',H.x(time));H.cursor.setAttribute('x2',H.x(time));H.dots.forEach((dot,i)=>{dot.setAttribute(i?'x':'cx',H.x(time)-(i?4:0));dot.setAttribute(i?'y':'cy',H.y(i===0?s.q1.length:s.q2.length)-(i?4:0));});
+  $('scene-desc').textContent=`Čas ${$('clock').textContent}. ${$('phase').textContent}. Před tácy ${s.q1.length} čekajících, vybírá ${s.line.length}. Před pokladnami ${s.q2.length}, platí ${s.cash.length}. Odmítnuto ${s.lost}, zaplatilo ${s.done}.`;if(announce)$('announcement').textContent=$('scene-desc').textContent;
+ }
+ const stateSource=`menza-2d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+ let stateRevision=0,lastRestoredState=null;
+ function save(){if(!window.openai?.setWidgetState)return;window.openai.setWidgetState({modelContent:{den:controls.day.value,pokladny:controls.cashiers.value,tacy:Number(controls.trays.value),vyuka:controls.waves.value,odmitani:controls.balk.checked,cas_min:Math.round(time*100)/100,seed:data.seed},privateContent:{speed:Number(controls.speed.value),source:stateSource,revision:++stateRevision}}).catch(()=>{});}
+ function stop(){playing=false;cancelAnimationFrame(frame);controls.play.textContent='Přehrát';controls.play.setAttribute('aria-pressed','false');}
+ function selectScenario(announce=true){stop();scenario=data.scenarios[`${controls.day.value}:${controls.cashiers.value}_${controls.waves.value}_${Number(controls.balk.checked)}_t${controls.trays.value}`];time=Math.min(time,scenario.end);controls.slider.min=scenario.start;controls.slider.max=scenario.end;$('end').textContent=`Zavření ${R.clock(data,scenario,scenario.horizon)} · konec ${R.clock(data,scenario,scenario.end)}`;
+  $('result').textContent=`Celodenní běh: čekání ${fmt(scenario.wait)} min · P95 ${fmt(scenario.p95)} min · odmítnuto ${scenario.balked} z ${scenario.records.length}`;syncPresentation();buildFloor();buildHistory();paint(false,16,false);if(announce)$('announcement').textContent=$('result').textContent+'. '+$('scene-desc').textContent;}
+ function restore(saved){const s=saved?.modelContent,day=Object.hasOwn(data.openingHours,s?.den)?s.den:data.defaultDay;if(!s||s.seed!==data.seed||!data.scenarios[`${day}:${s.pokladny}_${s.vyuka}_${Number(s.odmitani)}_t${data.trayOptions.includes(s.tacy)?s.tacy:data.defaultTrays}`])return false;controls.trays.value=String(data.trayOptions.includes(s.tacy)?s.tacy:data.defaultTrays);controls.day.value=day;controls.cashiers.value=s.pokladny;controls.waves.value=s.vyuka;controls.balk.checked=s.odmitani;time=Number.isFinite(s.cas_min)?Math.max(data.arrivalStart,s.cas_min):data.arrivalStart;if([1,3,6,12].includes(saved.privateContent?.speed))controls.speed.value=String(saved.privateContent.speed);return true;}
+ [controls.day,controls.cashiers,controls.waves,controls.balk,controls.trays].forEach(input=>input.addEventListener('change',()=>{selectScenario();save();}));controls.slider.addEventListener('input',()=>{stop();time=Number(controls.slider.value);paint();});controls.slider.addEventListener('change',()=>{paint(false,16,true);save();});controls.speed.addEventListener('change',save);
+ $('history').addEventListener('pointerdown',event=>{stop();const rect=$('history').getBoundingClientRect();time=Math.max(scenario.start,Math.min(scenario.end,scenario.start+(event.clientX-rect.left-H.left)/H.pw*(scenario.end-scenario.start)));paint(false,16,true);inspectHistory(time);save();});
+ $('history').addEventListener('pointermove',event=>{const rect=$('history').getBoundingClientRect();inspectHistory(Math.max(scenario.start,Math.min(scenario.end,scenario.start+(event.clientX-rect.left-H.left)/H.pw*(scenario.end-scenario.start))));});
+ $('history').addEventListener('pointerleave',()=>{H.hover.setAttribute('visibility','hidden');inspectHistory(time);H.hover.setAttribute('visibility','hidden');});
+ controls.play.addEventListener('click',()=>{if(playing){stop();paint(false,16,true);save();return;}if(time>=scenario.end)time=scenario.start;playing=true;last=performance.now();lastPaint=last;controls.play.textContent='Pozastavit';controls.play.setAttribute('aria-pressed','true');function tick(now){if(!playing)return;if(!root.isConnected){stop();return;}const dt=Math.min(100,now-last);last=now;time=Math.min(scenario.end,time+dt/1000*Number(controls.speed.value));if(!reduced||now-lastPaint>=400||time>=scenario.end){paint(true,dt);lastPaint=now;}if(time>=scenario.end){stop();paint(false,16,true);save();return;}frame=requestAnimationFrame(tick);}frame=requestAnimationFrame(tick);});
+ window.addEventListener('openai:set_globals',event=>{const saved=event.detail?.globals?.widgetState;if(!saved||saved.privateContent?.source===stateSource)return;const key=JSON.stringify(saved);if(key===lastRestoredState)return;if(restore(saved)){lastRestoredState=key;selectScenario(false);}});
+ wireSegments(selectScenario,save);tuneTheme();
+ const initialState=window.openai?.widgetState;if(restore(initialState))lastRestoredState=JSON.stringify(initialState);selectScenario(false);
+ const themeChange=()=>{tuneTheme();paint();};
+ if(typeof MutationObserver!=='undefined')new MutationObserver(themeChange).observe(document.documentElement,{attributes:true,attributeFilter:['style','class','data-theme']});
+ window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',themeChange);
+ const observer=new ResizeObserver(()=>{const next=Math.max(280,Math.round($('stage').getBoundingClientRect().width||736));if(next!==width){buildFloor();buildHistory();paint();}});observer.observe($('stage'));
+})();
+</script>
+</div>

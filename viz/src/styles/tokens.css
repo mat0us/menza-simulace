@@ -1,0 +1,24 @@
+/* Design tokeny: hostitelská paleta, systémové fallbacky, pět velikostí textu. */
+#menza-spatial{
+ --mx-base:var(--font-size-base,14px);--mx-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --mx-bg:var(--background,light-dark(#fff,#181818));--mx-ink:var(--foreground,light-dark(#202522,#f3f5f3));
+ --mx-muted:var(--muted-foreground,light-dark(#54615a,#b6c0b9));--mx-border:color-mix(in srgb,var(--mx-ink) 18%,var(--mx-bg));
+ --mx-surface:color-mix(in srgb,var(--mx-ink) 3%,var(--mx-bg));--mx-raised:var(--mx-bg);--mx-scene:var(--mx-surface);
+ --mx-fixture:var(--green,light-dark(#637d40,#89a85c));--mx-accent:var(--primary,var(--mx-ink));--mx-focus:var(--ring,var(--mx-ink));
+ --mx-series-1:var(--viz-series-1,light-dark(#1766a0,#75bfff));--mx-series-2:var(--viz-series-2,light-dark(#a65309,#ffbf72));
+ --mx-series-3:var(--viz-series-3,light-dark(#27704b,#7ddbaa));--mx-series-4:var(--viz-series-4,light-dark(#a3447f,#f1a4d0));
+ --mx-wait:var(--mx-series-1);--mx-line:var(--mx-series-1);--mx-cash:var(--mx-series-2);--mx-lost:var(--mx-series-3);--mx-done:var(--mx-series-4);
+ --mx-s1:calc(var(--mx-base)*2/7);--mx-s2:calc(var(--mx-base)*4/7);--mx-s3:calc(var(--mx-base)*6/7);--mx-s4:calc(var(--mx-base)*8/7);--mx-s6:calc(var(--mx-base)*12/7);
+ --mx-small:calc(var(--mx-base)*6/7);--mx-body:var(--mx-base);--mx-section:calc(var(--mx-base)*8/7);--mx-title:calc(var(--mx-base)*12/7);--mx-number:calc(var(--mx-base)*2);
+ --mx-radius:12px;--mx-control-radius:8px;--mx-shadow:0 2px 8px color-mix(in srgb,var(--mx-ink) 6%,transparent);
+ --mx-fast:180ms;--mx-motion:240ms;--mx-ease:cubic-bezier(.2,.7,.2,1);--mx-target:44px;
+ /* Rozvržení aplikace: panel, překryvy nad scénou, výška. Hostitel může výšku přepsat přes --mx-height. */
+ --mx-figure:calc(var(--mx-base)*3/2);--mx-gutter:var(--mx-s2);--mx-host-inset:92px;
+ --mx-panel-w:clamp(300px,30cqw,360px);--mx-sheet-closed:64px;--mx-sheet-open:46cqh;
+ --mx-overlay:color-mix(in srgb,var(--mx-bg) 88%,transparent);--mx-overlay-shadow:0 0 24px color-mix(in srgb,var(--mx-ink) 14%,transparent);
+ display:block;position:relative;overflow:hidden;container:mx/size;min-width:0;
+ height:var(--mx-height,clamp(520px,78vh,820px));
+ font-family:var(--mx-font);font-size:var(--mx-body);line-height:1.5;color:var(--mx-ink);background:var(--mx-bg);
+}
+html[data-visualize-standalone] #menza-spatial{--mx-host-inset:0px;height:100vh;height:100dvh}
+html:not([data-visualize-standalone]) #menza-spatial{border:1px solid var(--mx-border);border-radius:var(--mx-radius)}

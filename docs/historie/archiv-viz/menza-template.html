@@ -1,0 +1,234 @@
+<div id="menza-replay">
+  <style>
+    #menza-replay { display: grid; gap: calc(var(--font-size-base) * 1); }
+    #menza-replay .heading { padding-right: 95px; }
+    #menza-replay .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--font-size-base) * 0.75); }
+    #menza-replay .field { display: grid; gap: calc(var(--font-size-base) * 0.25); min-width: 0; }
+    #menza-replay .stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--font-size-base) * 1.5); }
+    #menza-replay .stage { display: grid; gap: calc(var(--font-size-base) * 0.5); align-content: start; min-width: 0; }
+    #menza-replay .rowlabel { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: calc(var(--font-size-base) * 0.35); }
+    #menza-replay .dots { display: flex; flex-wrap: wrap; align-content: start; gap: 5px; min-height: 71px; padding: 4px 0; }
+    #menza-replay .dot { display: inline-block; height: 7px; width: 7px; border-radius: 50%; background: var(--viz-series-1); }
+    #menza-replay .checkout .dot { background: var(--viz-series-2); }
+    #menza-replay .queue-extra { flex-basis: 100%; color: var(--muted-foreground); }
+    #menza-replay .seats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+    #menza-replay .seat { display: flex; align-items: center; justify-content: center; height: 32px; background: var(--muted); color: var(--foreground); border-radius: 3px; }
+    #menza-replay .seat.busy { background: color-mix(in srgb, var(--viz-series-1) 35%, var(--background)); }
+    #menza-replay .checkout .seat.busy { background: color-mix(in srgb, var(--viz-series-2) 35%, var(--background)); }
+    #menza-replay .legend-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; background: var(--viz-series-1); }
+    #menza-replay .legend-dot.second { background: var(--viz-series-2); }
+    #menza-replay .time-control { display: grid; gap: calc(var(--font-size-base) * 0.35); }
+    #menza-replay .time-controls { display: flex; align-items: center; gap: calc(var(--font-size-base) * 0.75); }
+    #menza-replay .slider-wrap { flex: 1; min-width: 0; }
+    #menza-replay .state-line { display: flex; flex-wrap: wrap; gap: calc(var(--font-size-base) * 0.75); }
+    #menza-replay .result { padding-top: calc(var(--font-size-base) * 0.5); }
+    @media (max-width: 480px) {
+      #menza-replay .choices { grid-template-columns: 1fr; }
+      #menza-replay .stages { gap: calc(var(--font-size-base) * 0.75); }
+      #menza-replay .seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #menza-replay .dots { min-height: 130px; gap: 4px; }
+      #menza-replay .dot { width: 6px; height: 6px; }
+    }
+  </style>
+  <div class="heading">
+    <h2>Obědová špička v pohybu</h2>
+    <div class="text-small text-muted" id="menza-origin">Jeden průběh ze SimPy · ilustrační vstupy</div>
+  </div>
+  <div class="choices">
+    <label class="field form-label" for="menza-cashiers">Pokladny
+      <select class="form-select" id="menza-cashiers">
+        <option value="1">1 běžná pokladna</option>
+        <option value="2">2 běžné pokladny</option>
+        <option value="3" selected>3 běžné pokladny</option>
+        <option value="4">4 běžné pokladny</option>
+        <option value="5">5 běžných pokladen</option>
+        <option value="3s">3 běžné + 1 samoobslužná</option>
+      </select>
+    </label>
+    <label class="field form-label" for="menza-waves">Konce výuky
+      <select class="form-select" id="menza-waves">
+        <option value="staggered">Rozložené do 3 vln</option>
+        <option value="simultaneous">Všechna výuka naráz</option>
+      </select>
+    </label>
+  </div>
+  <label class="form-check form-switch">
+    <input type="checkbox" class="form-check-input" id="menza-balk" checked>
+    <span class="form-check-label" id="menza-balk-label">Odmítnutí při 80 čekajících před linkou</span>
+  </label>
+  <div class="time-control">
+    <div class="rowlabel">
+      <label class="form-label" for="menza-time">Čas od začátku <span class="tabular-nums" id="menza-clock">25,0 min</span></label>
+      <span class="text-small text-muted" id="menza-phase">Příchody otevřené</span>
+    </div>
+    <div class="time-controls">
+      <button type="button" class="btn btn-primary" id="menza-play">Přehrát</button>
+      <div class="slider-wrap"><input type="range" class="form-range" id="menza-time" min="0" max="120" step="0.1" value="25"></div>
+    </div>
+  </div>
+  <div class="state-line tabular-nums" id="menza-counts">
+    <span>Přišlo <strong id="menza-arrived">0</strong></span>
+    <span>Dokončilo <strong id="menza-done">0</strong></span>
+    <span>Odmítnuto <strong id="menza-lost">0</strong></span>
+  </div>
+  <div class="stages" role="group" aria-label="Aktuální stav front a obsluhy">
+    <div class="stage">
+      <h3>1. Výdejní linka</h3>
+      <div class="rowlabel"><span>Ve frontě</span><strong class="tabular-nums" id="menza-line-queue">0</strong></div>
+      <div class="dots" id="menza-line-dots" aria-hidden="true"></div>
+      <div class="rowlabel"><span>Vybírá jídlo</span><span class="tabular-nums" id="menza-line-busy">0 / 12</span></div>
+      <div class="seats" id="menza-line-seats" aria-label="Obsazenost míst u linky"></div>
+    </div>
+    <div class="stage checkout">
+      <h3>2. Pokladny</h3>
+      <div class="rowlabel"><span>Ve frontě</span><strong class="tabular-nums" id="menza-cash-queue">0</strong></div>
+      <div class="dots" id="menza-cash-dots" aria-hidden="true"></div>
+      <div class="rowlabel"><span>Platí</span><span class="tabular-nums" id="menza-cash-busy">0 / 3</span></div>
+      <div class="seats" id="menza-cash-seats" aria-label="Obsazenost pokladen"></div>
+    </div>
+  </div>
+  <div class="viz-row text-small text-muted">
+    <span><span class="legend-dot" aria-hidden="true"></span> Fronta před linkou</span>
+    <span><span class="legend-dot second" aria-hidden="true"></span> Fronta k pokladnám</span>
+    <span>1 bod = 1 člověk · vyplněné místo = obsazené</span>
+  </div>
+  <div class="result text-small tabular-nums" id="menza-result"></div>
+  <div class="sr-only" id="menza-announcement" aria-live="polite"></div>
+  <script type="application/json" id="menza-dataset"><!--MENZA_DATA--></script>
+  <script>
+    (() => {
+      const root = document.getElementById('menza-replay');
+      const data = JSON.parse(root.querySelector('#menza-dataset').textContent);
+      const find = id => root.querySelector('#menza-' + id);
+      const controls = {cashiers:find('cashiers'), waves:find('waves'), balk:find('balk'), time:find('time'), play:find('play')};
+      const format = value => value.toLocaleString('cs-CZ', {maximumFractionDigits:2, minimumFractionDigits:2});
+      let scenario, currentTime = 25, playing = false, lastFrame = 0, lastPaint = 0, frame = 0;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      find('origin').textContent = `Jeden průběh ze SimPy · ilustrační vstupy · seed ${data.seed}`;
+      find('balk-label').textContent = `Odmítnutí při ${data.balkLimit} čekajících před linkou`;
+
+      function stateAt(time) {
+        const state = {arrived:0, done:0, lost:0, lineQueue:0, lineBusy:0, cashQueue:0,
+                       busy:Array(scenario.cashiers + scenario.selfCheckouts).fill(false)};
+        for (const record of scenario.records) {
+          if (record[0] > time) break;
+          state.arrived++;
+          if (record.length === 1) state.lost++;
+          else if (time < record[1]) state.lineQueue++;
+          else if (time < record[2]) state.lineBusy++;
+          else if (time < record[3]) state.cashQueue++;
+          else if (time < record[4]) state.busy[record[5]] = true;
+          else state.done++;
+        }
+        return state;
+      }
+
+      function showDots(element, count) {
+        const shown = Math.min(count, 60);
+        if (element.dataset.count === String(count)) return;
+        element.dataset.count = count;
+        element.replaceChildren();
+        for (let i = 0; i < shown; i++) {
+          const dot = document.createElement('span'); dot.className = 'dot'; element.append(dot);
+        }
+        if (count > shown) {
+          const extra = document.createElement('span'); extra.className = 'queue-extra text-small';
+          extra.textContent = `+ ${count - shown} dalších`; element.append(extra);
+        }
+      }
+
+      function makeSeats(element, labels) {
+        element.replaceChildren();
+        labels.forEach(label => {
+          const seat = document.createElement('span'); seat.className = 'seat text-small tabular-nums';
+          seat.textContent = label; element.append(seat);
+        });
+      }
+
+      function paint(announce = false) {
+        const state = stateAt(currentTime);
+        controls.time.value = currentTime;
+        find('clock').textContent = `${currentTime.toLocaleString('cs-CZ', {minimumFractionDigits:1, maximumFractionDigits:1})} min`;
+        find('phase').textContent = currentTime >= scenario.end ? 'Systém vyprázdněný' : currentTime >= data.horizon ? 'Dokončování obsluhy' : 'Příchody otevřené';
+        for (const key of ['arrived', 'done', 'lost']) find(key).textContent = state[key];
+        find('line-queue').textContent = state.lineQueue;
+        find('cash-queue').textContent = state.cashQueue;
+        const cashBusy = state.busy.filter(Boolean).length;
+        find('line-busy').textContent = `${state.lineBusy} / ${data.linePlaces}`;
+        find('cash-busy').textContent = `${cashBusy} / ${state.busy.length}`;
+        showDots(find('line-dots'), state.lineQueue);
+        showDots(find('cash-dots'), state.cashQueue);
+        [...find('line-seats').children].forEach((seat, index) => {
+          seat.classList.toggle('busy', index < state.lineBusy);
+          seat.setAttribute('aria-label', `Místo ${index + 1}: ${index < state.lineBusy ? 'obsazené' : 'volné'}`);
+        });
+        [...find('cash-seats').children].forEach((seat, index) => {
+          seat.classList.toggle('busy', state.busy[index]);
+          seat.setAttribute('aria-label', `${index < scenario.cashiers ? 'Pokladna ' + (index + 1) : 'Samoobsluha'}: ${state.busy[index] ? 'obsazená' : 'volná'}`);
+        });
+        if (announce) find('announcement').textContent = `Čas ${format(currentTime)} minut. Před linkou čeká ${state.lineQueue}, před pokladnami ${state.cashQueue}. Odmítnuto ${state.lost}.`;
+      }
+
+      function save() {
+        if (!window.openai?.setWidgetState) return;
+        window.openai.setWidgetState({modelContent:{pokladny:controls.cashiers.value, vyuka:controls.waves.value,
+          odmitani:controls.balk.checked, cas_min:Math.round(currentTime * 10) / 10, seed:data.seed},
+          privateContent:null}).catch(() => {});
+      }
+
+      function stop() {
+        playing = false; cancelAnimationFrame(frame); controls.play.textContent = 'Přehrát';
+        controls.play.setAttribute('aria-pressed', 'false');
+      }
+
+      function selectScenario(announce = true) {
+        stop();
+        scenario = data.scenarios[`${controls.cashiers.value}_${controls.waves.value}_${Number(controls.balk.checked)}`];
+        currentTime = Math.min(currentTime, scenario.end);
+        controls.time.max = scenario.end;
+        makeSeats(find('line-seats'), Array.from({length:data.linePlaces}, (_, i) => String(i + 1)));
+        makeSeats(find('cash-seats'), Array.from({length:scenario.cashiers}, (_, i) => String(i + 1)).concat(scenario.selfCheckouts ? ['S'] : []));
+        find('result').textContent = `Celý tento průběh: čekání ${format(scenario.wait)} min · P95 ${format(scenario.p95)} min · odmítnuto ${scenario.balked} z ${scenario.records.length}`;
+        paint(announce);
+      }
+
+      function restore(saved) {
+        const choice = saved?.modelContent;
+        if (!choice || choice.seed !== data.seed) return false;
+        const key = `${choice.pokladny}_${choice.vyuka}_${Number(choice.odmitani)}`;
+        if (!data.scenarios[key]) return false;
+        controls.cashiers.value = choice.pokladny;
+        controls.waves.value = choice.vyuka;
+        controls.balk.checked = choice.odmitani;
+        currentTime = Number.isFinite(choice.cas_min) ? Math.max(0, choice.cas_min) : 25;
+        return true;
+      }
+
+      for (const input of [controls.cashiers, controls.waves, controls.balk]) {
+        input.addEventListener('change', () => {selectScenario(); save();});
+      }
+      controls.time.addEventListener('input', () => {stop(); currentTime = Number(controls.time.value); paint();});
+      controls.time.addEventListener('change', () => {paint(true); save();});
+      controls.play.addEventListener('click', () => {
+        if (playing) {stop(); paint(true); save(); return;}
+        if (currentTime >= scenario.end) currentTime = 0;
+        playing = true; controls.play.textContent = 'Pozastavit'; controls.play.setAttribute('aria-pressed', 'true');
+        lastFrame = performance.now(); lastPaint = 0;
+        function tick(now) {
+          if (!playing) return;
+          currentTime = Math.min(scenario.end, currentTime + Math.min(now - lastFrame, 250) / 1000 * 6);
+          lastFrame = now;
+          if (now - lastPaint >= (reducedMotion ? 500 : 80) || currentTime >= scenario.end) {paint(); lastPaint = now;}
+          if (currentTime >= scenario.end) {stop(); paint(true); save(); return;}
+          frame = requestAnimationFrame(tick);
+        }
+        frame = requestAnimationFrame(tick);
+      });
+      window.addEventListener('openai:set_globals', event => {
+        if (restore(event.detail?.globals?.widgetState)) selectScenario(false);
+      });
+      restore(window.openai?.widgetState);
+      selectScenario(false);
+    })();
+  </script>
+</div>

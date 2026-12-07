@@ -1,0 +1,24 @@
+/* ── Aplikace: scéna vyplní plochu, vše ostatní je kolem ní nebo přes ni. ── */
+#menza-spatial .mx-app{--mx-mode:sheet;position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#menza-spatial .mx-stage{grid-area:1/1;position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--mx-scene);container:stage/inline-size;
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto;gap:var(--mx-gutter);padding:var(--mx-gutter)}
+#menza-spatial .mx-stage>*{position:relative;z-index:1;min-width:0}
+#menza-spatial .mx-stage>canvas.space{position:absolute;inset:0;z-index:0;display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+#menza-spatial .space.dragging{cursor:grabbing;touch-action:none}
+/* Překryvy nad scénou: průhledné pro ukazatel, kromě ovladačů; poloprůhledné pozadí drží kontrast textu. */
+#menza-spatial .mx-brand,#menza-spatial .mx-hud,#menza-spatial .mx-legend{pointer-events:none}
+#menza-spatial .mx-brand,#menza-spatial .mx-hud,#menza-spatial .mx-legend,#menza-spatial .mx-views{background:var(--mx-overlay);border:1px solid var(--mx-border);border-radius:var(--mx-control-radius)}
+#menza-spatial .mx-brand{grid-area:1/1/2/3;justify-self:start;align-self:start;border-color:transparent;display:flex;align-items:center;gap:var(--mx-s3);padding:var(--mx-s1);padding-right:var(--mx-s3);max-width:100%}
+#menza-spatial .mx-brand-text{display:grid;min-width:0}
+#menza-spatial .mx-views{grid-area:2/1/3/3;justify-self:start;align-self:start;display:flex;gap:var(--mx-s1);padding:var(--mx-s1);max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+#menza-spatial .mx-views button.btn{flex:0 0 auto;width:auto;min-width:var(--mx-target);padding:var(--mx-s2)}
+#menza-spatial .mx-hud{grid-area:3/1/4/3;align-self:start;justify-self:start;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--mx-s3);padding:var(--mx-s2) var(--mx-s3);max-width:100%}
+#menza-spatial .mx-hud-item{display:inline-flex;align-items:baseline;gap:var(--mx-s2);white-space:nowrap}
+#menza-spatial .mx-hud strong{display:inline-block;min-width:2.2ch;text-align:right;font-size:var(--mx-section);font-variant-numeric:tabular-nums;color:var(--mx-ink)}
+#menza-spatial .mx-legend{grid-area:4/1/5/3;justify-self:start;display:flex;flex-wrap:wrap;gap:0 var(--mx-s3);padding:var(--mx-s2) var(--mx-s3);font-size:var(--mx-small);color:var(--mx-muted);max-width:100%}
+#menza-spatial .mx-credit{color:var(--mx-muted)}
+#menza-spatial .mx-legend-alt{display:none;flex-wrap:wrap;gap:var(--mx-s1) var(--mx-s3);font-size:var(--mx-small);color:var(--mx-muted)}
+/* Vodorovné řazení horní lišty podle šířky scény (kontejner scény), ne okna. V chatu se vpravo nechává místo ovladačům hostitele. */
+@container stage (min-width:712px){#menza-spatial .mx-brand-text{max-width:12.5em}#menza-spatial .mx-brand{grid-area:1/1/2/2}#menza-spatial .mx-views{grid-area:1/2/2/3;margin-right:var(--mx-host-inset)}#menza-spatial .mx-hud{grid-area:2/1/3/3}}
+@container stage (min-width:640px){html[data-visualize-standalone] #menza-spatial .mx-brand-text{max-width:12.5em}html[data-visualize-standalone] #menza-spatial .mx-brand{grid-area:1/1/2/2}html[data-visualize-standalone] #menza-spatial .mx-views{grid-area:1/2/2/3;margin-right:0}html[data-visualize-standalone] #menza-spatial .mx-hud{grid-area:2/1/3/3}}
+@container stage (max-width:519.98px){#menza-spatial .mx-hud-time{display:none}}
