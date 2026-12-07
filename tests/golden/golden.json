@@ -5,7 +5,7 @@
     "numpy": "2.5.4",
     "scipy": "1.18.1",
     "matplotlib": "3.11.2",
-    "python": "3.13.7"
+    "python": "3.13.18"
   },
   "replications_2": {
     "souhrn.csv": "29fac3db23bf27c8a0438fa3f907d3e59bb77bda6d4ea31813b5df63a3e9e5fa",
@@ -22,7 +22,7 @@
     "VYSLEDKY.md": "abf5d92e2a46a66c122071762a38c2580d8a3fe0026d94576349db53d30c6f93"
   },
   "viz_html": {
-    "menza-3d.html": "c35d09556c93004f3d9515fea1b0bbf9937503751f0df192c9fac123d0e74e3c",
-    "menza-3d-preview.html": "d7bd47090a5416d931759c4a584abb9c2abc3d49fe41199afe096420f9b7f0b7"
+    "menza-3d.html": "c3a4d61f176d9d845409a8cfd1218c6249c4ee9f9142613ce55d77d2a3d1140d",
+    "menza-3d-preview.html": "5d3237882f2b5fade6b6cb68de168ae3fc43a219e76fe5c0a0537e834c70aeb8"
   }
 }

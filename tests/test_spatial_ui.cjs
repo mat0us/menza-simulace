@@ -30,7 +30,7 @@ vm.runInNewContext(script,{
  ResizeObserver:class{constructor(f){resize=f;}observe(){}},MutationObserver:class{observe(){}},setTimeout:f=>1,clearTimeout(){},
 });
 // Aplikace je po načtení dat asynchronní; značka data-ready říká, že je napojená.
-for(let i=0;i<500&&root.attrs['data-ready']!=='true';i++)await new Promise(r=>setImmediate(r));
+for(let i=0;i<2000&&root.attrs['data-ready']!=='true';i++)await new Promise(r=>setTimeout(r,5)); // čeká na rozbalení dat reálný čas (až 10 s), ne pevný počet cyklů smyčky
 assert.equal(root.attrs['data-ready'],'true','Aplikace se nespustila');
 const el=k=>elements['space-'+k],control=(k,v,event='change')=>{el(k).value=v;el(k).listeners[event]();};
 for(const w of [320,736]){

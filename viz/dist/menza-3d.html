@@ -3,6 +3,7 @@
 /* src/styles/tokens.css */
 #menza-spatial {
   --mx-base:var(--font-size-base,14px);
+  --mx-mark:light-dark(#89a85c,#637d40);
   --mx-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --mx-bg:var(--background,light-dark(#fff,#181818));
   --mx-ink:var(--foreground,light-dark(#202522,#f3f5f3));
@@ -1170,7 +1171,7 @@ html:not([data-visualize-standalone]) #menza-spatial {
 <div class="mx-app" id="space-app" data-mode="docked" data-panel="open" data-tab="results">
  <section class="mx-stage" id="space-stage" aria-label="Prostorová simulace">
   <canvas class="space" id="space-canvas" role="img" aria-label="Prostorové přehrávání výdejny. Časy a počty osob pocházejí ze SimPy, rozmístění a pěší trasy jsou schematické."></canvas>
-  <div class="mx-brand" id="space-brand"><div class="mx-monogram" role="img" aria-label="Výdejna X, MENDELU, simulace provozu, prostorový pohled"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" focusable="false"><rect width="44" height="44" rx="11" fill="var(--mx-ink)"/><path d="M13 13L31 31" stroke="#000" stroke-width="5.4" stroke-linecap="round"/><path d="M31 13L13 31" stroke="#000" stroke-width="5.4" stroke-linecap="round"/></svg></div><h2 class="sr-only">Výdejna X · MENDELU, simulace provozu, prostorový pohled</h2></div>
+  <div class="mx-brand" id="space-brand"><div class="mx-monogram" role="img" aria-label="Výdejna X, MENDELU, simulace provozu, prostorový pohled"><svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true" focusable="false"><rect width="44" height="44" rx="11" fill="var(--mx-ink)"/><path d="M13 13L31 31" stroke="var(--mx-mark)" stroke-width="5.4" stroke-linecap="round"/><path d="M31 13L13 31" stroke="var(--mx-mark)" stroke-width="5.4" stroke-linecap="round"/></svg></div><h2 class="sr-only">Výdejna X · MENDELU, simulace provozu, prostorový pohled</h2></div>
   <div class="mx-views" id="space-views" role="group" aria-label="Pohled kamery"><button type="button" class="btn" id="space-building" aria-pressed="false" aria-label="Budova X" title="Budova X">Budova</button><button type="button" class="btn" id="space-entrance" aria-pressed="false" aria-label="Schody a fronta" title="Schody a fronta">Schody</button><button type="button" class="btn" id="space-detail" aria-pressed="false" aria-label="Výdejna" title="Výdejna">Výdejna</button><button type="button" class="btn" id="space-whole" aria-pressed="true" aria-label="Menza v řezu" title="Menza v řezu">Řez</button><button type="button" class="btn" id="space-top" aria-pressed="false" aria-label="Shora" title="Shora">Shora</button></div>
   <div class="mx-legend" id="space-legend"><span class="key"><span class="dot" aria-hidden="true"></span>Výdej</span><span class="key"><span class="dot cash" aria-hidden="true"></span>Platba</span><span class="key"><span class="dot lost" aria-hidden="true"></span>Odmítnutí</span><span class="key"><span class="dot done" aria-hidden="true"></span>Do jídelny</span><span>Prázdný střed = obsluha · 1 postava = 1 člověk</span><span class="mx-credit" id="space-credit" hidden></span></div>
  </section>

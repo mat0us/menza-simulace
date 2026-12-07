@@ -1,6 +1,6 @@
 /* Design tokeny: hostitelská paleta, systémové fallbacky, pět velikostí textu. */
 #menza-spatial{
- --mx-base:var(--font-size-base,14px);--mx-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --mx-base:var(--font-size-base,14px);--mx-mark:light-dark(#89a85c,#637d40);--mx-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
  --mx-bg:var(--background,light-dark(#fff,#181818));--mx-ink:var(--foreground,light-dark(#202522,#f3f5f3));
  --mx-muted:var(--muted-foreground,light-dark(#54615a,#b6c0b9));--mx-border:color-mix(in srgb,var(--mx-ink) 18%,var(--mx-bg));
  --mx-surface:color-mix(in srgb,var(--mx-ink) 3%,var(--mx-bg));--mx-raised:var(--mx-bg);--mx-scene:var(--mx-surface);
