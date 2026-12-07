@@ -4,5 +4,5 @@
   "installCommand": null,
   "buildCommand": null,
   "outputDirectory": "viz/dist",
-  "rewrites": [{ "source": "/", "destination": "/menza-3d.html" }]
+  "rewrites": [{ "source": "/", "destination": "/menza-3d-preview.html" }]
 }
