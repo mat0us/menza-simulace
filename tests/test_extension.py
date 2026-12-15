@@ -1,6 +1,5 @@
-"""Důkaz rozšiřitelnosti: nové rozdělení, metrika, scénář (včetně 5 vln) a reálná data BEZ úpravy jádra.
+"""Rozšíření bez úpravy kódu: scénář zadaný daty (včetně 5 vln) a import naměřených dob obsluhy.
 
-Každý test registruje něco nového jen uvnitř testu a po sobě uklidí, takže výchozí výstupy zůstávají beze změny.
 CSV s měřením jsou zde SYNTETICKÁ testovací data, nikdy nejde o naměřené hodnoty.
 """
 import csv
@@ -10,14 +9,10 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-import numpy as np
-
-from menza import distributions, experiments, metrics
 from menza.config import ScenarioSpec, apply_overrides, load_config
 from menza.data_import import COLUMNS, MIN_OBSERVATIONS, calibrate, read_service_times
-from menza.distributions import Distribution, distribution
 from menza.experiments import build_scenarios, run_experiments
-from menza.metrics import metric
+from menza.metrics import PAIRED_METRICS, SUMMARY_METRICS, summary_columns
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,52 +21,14 @@ class ExtensionTests(unittest.TestCase):
     def setUp(self):
         self.config = load_config(ROOT / "konfigurace.json")
 
-    def test_new_distribution_is_one_function(self):
-        @distribution("triangular", valid=lambda p: len(p) == 3 and p[0] <= p[1] <= p[2], upper_bound=max)
-        def triangular(p, rng, size):
-            return rng.triangular(*p, size=size)
-        try:
-            d = Distribution("triangular", (0.5, 1.0, 2.0))
-            d.validate()
-            sample = d.sample(np.random.default_rng(1), 1000)
-            self.assertTrue(0.5 <= sample.min() and sample.max() <= 2.0)
-            self.assertEqual(d.upper_bound(), 2.0)
-            with self.assertRaises(ValueError):
-                Distribution("triangular", (2.0, 1.0, 0.5)).validate()
-        finally:
-            del distributions.DISTRIBUTIONS["triangular"]
-        with self.assertRaises(ValueError):
-            Distribution("triangular", (0.5, 1.0, 2.0)).validate()
-
-    def test_new_metric_is_one_function(self):
-        names_before = list(metrics.METRICS)
-
-        @metric("served_per_cashier", unit="osob", label="Obsloužení na pokladnu", paired=True)
-        def served_per_cashier(view):
-            return len(view.cohort) / max(1, view.scenario.cashiers + view.scenario.self_checkouts)
-        try:
-            config = replace(self.config, replications=2, cashier_options=(2, 3), illustration_cashiers=(2, 3),
-                             line_options=(5,), balk_options=(80,), rail_options=(22,), demand_multipliers=(1.2,),
-                             line_time_multipliers=(1.25,), payment_multipliers=(2.0,),
-                             service_network=self.config.service_network)
-            results = run_experiments(config, progress=lambda text: None)
-            row = results.rows[0]
-            self.assertIn("served_per_cashier", row)
-            self.assertAlmostEqual(row["served_per_cashier"], row["served"] / (row["cashiers"] + row["self_checkouts"]))
-            self.assertIn("served_per_cashier_mean", results.summaries[0])
-            self.assertTrue(any(c["metric"] == "served_per_cashier" for c in results.comparisons))
-            # Nová metrika se připojí až za všechny dosavadní sloupce souhrnu.
-            self.assertEqual(metrics.aggregated_names()[-1], "served_per_cashier")
-        finally:
-            del metrics.METRICS["served_per_cashier"]
-            metrics.ENTRIES.pop()
-        self.assertEqual(list(metrics.METRICS), names_before)
-
-    def test_legacy_orders_are_registered(self):
-        for name in metrics.SUMMARY_ORDER:
-            self.assertTrue(metrics.METRICS[name].aggregate, name)
-        for name in metrics.PAIRED_ORDER:
-            self.assertTrue(metrics.METRICS[name].paired, name)
+    def test_summary_lists_only_computed_metrics(self):
+        """Každá metrika v souhrnu a párovém porovnání se opravdu počítá (překlep by tu spadl)."""
+        config = replace(self.config, replications=2)
+        results = run_experiments(config, progress=lambda text: None)
+        row = results.rows[0]
+        self.assertLessEqual(set(SUMMARY_METRICS) | set(PAIRED_METRICS), set(row))
+        self.assertIn("food_1_utilization", summary_columns(row))
+        self.assertNotIn("util_cashier_1", summary_columns(row))
 
     def test_scenario_with_five_waves_is_data_only(self):
         """Výuka rozdělená do 5 vln = jeden záznam v konfiguraci (custom_scenarios), žádný kód."""

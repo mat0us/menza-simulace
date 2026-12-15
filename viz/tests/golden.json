@@ -1,0 +1,13 @@
+{
+  "_note": "SHA-256 HTML sestaveného z vysledky/prubehy.json; přepisuje `python viz/check.py --golden`.",
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0"
+  },
+  "html": {
+    "menza-3d.html": "c3a4d61f176d9d845409a8cfd1218c6249c4ee9f9142613ce55d77d2a3d1140d",
+    "menza-3d-preview.html": "5d3237882f2b5fade6b6cb68de168ae3fc43a219e76fe5c0a0537e834c70aeb8"
+  }
+}

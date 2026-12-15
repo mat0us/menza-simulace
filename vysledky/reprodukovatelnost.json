@@ -6,6 +6,6 @@
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "code_sha256": "5aaf2fee90bff0f8bfe68114f900d8a79168759894953dc83c37ad469047275e",
+  "code_sha256": "e962c3e0934e32dad483b7a67b8d1db0690c82ebb9e27b373348dc425440a5d4",
   "seed_rule": "seed + replication; replication = 0 .. replications-1"
 }

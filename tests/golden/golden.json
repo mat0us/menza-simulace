@@ -21,8 +21,5 @@
     "priklad_stravnici.csv": "20a15be3571598cd51c654ddc41387d9cf1fe8584231d1bda35710b0762f38ad",
     "VYSLEDKY.md": "abf5d92e2a46a66c122071762a38c2580d8a3fe0026d94576349db53d30c6f93"
   },
-  "viz_html": {
-    "menza-3d.html": "c3a4d61f176d9d845409a8cfd1218c6249c4ee9f9142613ce55d77d2a3d1140d",
-    "menza-3d-preview.html": "5d3237882f2b5fade6b6cb68de168ae3fc43a219e76fe5c0a0537e834c70aeb8"
-  }
+  "contract": "1fc4637bfa418d497ed4966ab0e7fc8899ef92871040ac57cf2ac3e1567a64c4"
 }

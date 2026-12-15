@@ -1,6 +1,6 @@
 """Jednorázové stažení podkladů okolí budovy X z veřejných služeb ČÚZK.
 
-Výstup (v `data/podklady/`):
+Výstup (ve `viz/data/`):
   okoli_x.npz         rastry DMP 1G (budovy), DMP z obrazové korelace (budovy i vegetace), DMR 5G (holý terén),
                       pole float32 [řádek shora, sloupec zleva], výšky v m n. m. (Bpv)
   okoli_x_zabaged.json  půdorysy budov a přístřešků ze ZABAGED (GeoJSON, WGS 84)
@@ -22,7 +22,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "data/podklady"
+OUT = ROOT / "viz/data"
 # Stejné ohraničení (WGS 84) jako u ortofota, ať jsou vrstvy přes sebe.
 BBOX = json.loads((OUT / "ortofoto_x.json").read_text())["bbox_lonlat"]
 SIZE = 252          # 0,5 m na pixel (nativní rozlišení DMP z obrazové korelace)

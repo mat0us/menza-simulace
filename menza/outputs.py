@@ -107,8 +107,8 @@ def _table_row(cells: list[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
-# Stupně čekání v tabulce tácu: (klíč metriky, název sloupce).
-_WAIT_STAGES = [("tray", "Tácy"), ("food", "Jídlo"), ("salad", "Salát"),
+# Složky čekání v pořadí cesty strávníka: (klíč metriky, název v tabulce a grafu).
+WAIT_STAGES = [("tray", "Tácy"), ("food", "Jídlo"), ("salad", "Salát"),
                 ("drink", "Pití"), ("exit", "Výstup z linky"), ("checkout", "Pokladna")]
 
 
@@ -227,7 +227,7 @@ def _tray_lines(
     summaries: list[dict], config: SimulationConfig, base: dict,
 ) -> list[str]:
     """Tácy a jednotlivá jídla: kde se čeká nejvíc a jak působí počet míst na tácy."""
-    largest = max(_WAIT_STAGES, key=lambda p: base[f"mean_{p[0]}_wait_mean"])
+    largest = max(WAIT_STAGES, key=lambda p: base[f"mean_{p[0]}_wait_mean"])
 
     lines = [
         "", "### Tácy a jednotlivá jídla", "",
@@ -245,7 +245,7 @@ def _tray_lines(
         if row["family"] == "tray_capacity":
             cells = [row["scenario"],
                      *[format_interval(row, f"mean_{stage}_wait")
-                       for stage, _ in _WAIT_STAGES],
+                       for stage, _ in WAIT_STAGES],
                      format_interval(row, "mean_wait"),
                      format_interval(row, "balk_fraction", 100)]
             lines.append(_table_row(cells))

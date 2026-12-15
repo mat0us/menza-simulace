@@ -1,1 +1,1 @@
-"""Diskrétní stochastická simulace menzy (SimPy). Struktura a pravidla vrstev: docs/ARCHITEKTURA.md."""
+"""Diskrétní stochastická simulace menzy (SimPy). Struktura a vrstvy: docs/ARCHITEKTURA.md."""

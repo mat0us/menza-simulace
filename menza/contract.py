@@ -8,6 +8,7 @@ Jak číst tento soubor (od shora dolů):
   1. Konstanty         verze schématu a názvy sloupců
   2. build_contract    odsimuluje všechny varianty pro vizualizaci a složí kontrakt
   3. check_contract    strukturální kontrola hotového kontraktu
+  4. Zápis             JSON pro soubor a hash obsahu pro golden test
 """
 from __future__ import annotations
 
@@ -253,3 +254,19 @@ def check_contract(contract: dict) -> None:
     _check_top_level(contract)
     _check_upstreams(contract)
     _check_scenarios(contract)
+
+
+# === 4. Zápis ===
+
+def to_json(contract: dict) -> str:
+    """Kompaktní JSON kontraktu, jak se zapisuje do `prubehy.json`."""
+    return json.dumps(contract, ensure_ascii=False, separators=(",", ":"),
+                      allow_nan=False)
+
+
+def content_sha256(contract: dict) -> str:
+    """Hash kontraktu bez hashe zdrojů, který se mění s každou úpravou kódu."""
+    provenance = {**contract["provenance"], "code_sha256": ""}
+    text = to_json({**contract, "provenance": provenance})
+
+    return hashlib.sha256(text.encode()).hexdigest()

@@ -102,7 +102,7 @@ okolní výuky stále chybí. Parametry se proto z fotografií neodhadují.
 
 Z veřejného mapového rozhraní byly 10. 11. 2026 převzaty geometrie podlaží
 479934 v budově 465899, včetně výdejny 479958 a jídelny 479961. Zdroj a
-geometrie bez kontaktních údajů jsou uloženy v `data/mendelu_x_floorplan.json`.
+geometrie bez kontaktních údajů jsou uloženy ve `viz/data/mendelu_x_floorplan.json` (součást vizualizace).
 Prostorová vizualizace kombinuje tento obrys s dohledaným výkresem gastrotechnologie
 101 (04/2022, součást zakázky realizované v roce 2024) a stavebním půdorysem 2NP.
 Výkres má dva pokladní moduly, hlavní výdej podél kuchyně a samostatné bary.

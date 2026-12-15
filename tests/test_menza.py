@@ -1,4 +1,4 @@
-"""Deterministické kontroly modelu; statistické M/M/c se spouští přes --validate."""
+"""Deterministické kontroly modelu; statistické ověření M/M/c spouští `python -m menza validate`."""
 import math
 import json
 import tempfile

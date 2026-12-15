@@ -1,7 +1,7 @@
 (async()=>{
 // Kontrola skutečného skriptu v minimálním DOM; nejde o test prohlížečového layoutu.
-const fs=require('fs'),vm=require('vm'),assert=require('assert'),{Space:M,Replay}=require('../viz/.build/lib.cjs');
-const html=fs.readFileSync(__dirname+'/../viz/dist/menza-3d.html','utf8');
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),{Space:M,Replay}=require('../.build/lib.cjs');
+const html=fs.readFileSync(__dirname+'/../dist/menza-3d.html','utf8');
 const payload=html.match(/id="space-dataset">([\s\S]*?)<\/script>/)[1],data=await Replay.load(JSON.parse(payload));
 const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const context={clearRect(){},fillRect(){},setTransform(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},arc(){},fill(){},fillText(){},measureText:s=>({width:s.length*7}),stroke(){},getImageData:()=>({data:[100,130,170,255]})};

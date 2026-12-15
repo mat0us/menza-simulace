@@ -38,15 +38,11 @@ class Checkout:
 
 
 class CheckoutPool:
-    """Společná FIFO fronta, pokladny jako tokeny v simpy.Store.
+    """Pokladny jako „žetony“ ve skladu `simpy.Store` se společnou FIFO frontou.
 
-    Store.get čeká ve FIFO frontě. Nejdelší dobu volná pokladna obslouží dalšího
-    strávníka. U stejných pokladen je to ekvivalent Resource(capacity=c).
-    Token zároveň určuje vlastní dobu obsluhy samoobslužné pokladny.
-
-    Jak to funguje: pokladny leží jako „žetony“ ve skladu. Kdo chce platit, žeton
-    vezme (`get`); když žádný není, čeká ve společné frontě. Po zaplacení ho vrátí
-    (`put`).
+    Kdo chce platit, žeton vezme (`get`); když žádný není, čeká ve frontě. Po zaplacení
+    ho vrátí (`put`). Dalšího obslouží nejdéle volná pokladna; u stejných pokladen je to
+    totéž jako `Resource(capacity=c)`. Žeton určuje i druh pokladny (běžná / samoobslužná).
     """
 
     def __init__(self, env: simpy.Environment, cashiers: int, self_checkouts: int):
@@ -159,6 +155,7 @@ class CustomerRecord:
         """Celkové čekání: před pokladnou + na pokladnu."""
         return self.line_wait + self.checkout_wait
 
+
 # === 3. Místo v řadě (zákaz předbíhání) ===
 
 @dataclass
@@ -192,7 +189,8 @@ class CanteenModel:
     (kontrola M/M/c ve `validation.py`). Výsledek běhu je seznam `records`.
     """
 
-    def __init__(self, scenario: Scenario, arrival_start: float = 0.0, network: ServiceNetwork | None = None):
+    def __init__(self, scenario: Scenario, arrival_start: float = 0.0,
+                 network: ServiceNetwork | None = None):
         if not math.isfinite(arrival_start) or arrival_start > 0:
             raise ValueError(
                 "Začátek simulace musí být konečný a nejpozději při otevření.")
@@ -215,11 +213,11 @@ class CanteenModel:
 
         if scenario.line_places % food_count or scenario.line_places < food_count:
             raise ValueError("Kapacita jídel musí být kladným násobkem počtu oken.")
-        
+
         # Odběr táců: každé místo obslouží jednoho člověka naráz.
         self.trays = [simpy.Resource(self.env, 1)
                       for _ in range(scenario.tray_stations)]
-        
+
         # L-lišta: nejvýše `rail_capacity` lidí s tácem uvnitř; None = bez omezení.
         if scenario.rail_capacity is not None:
             self.rail = simpy.Resource(self.env, scenario.rail_capacity)
@@ -227,9 +225,8 @@ class CanteenModel:
             self.rail = None
         # Poslední člověk v řadě u pultů (na něj se napojí další).
         self.line_tail: LineSlot | None = None
-        # Pět pultů s jídlem. `line_places` (celkem míst u pultů) se mezi ně dělí
-        # rovnoměrně: 5 míst = 1 u každého jídla, 10 = 2 u každého.
-        # S L-lištou (22) to nesouvisí.
+        # Pět pultů s jídlem; `line_places` (místa u pultů celkem, nesouvisí s L-lištou)
+        # se mezi ně dělí rovnoměrně: 5 míst = 1 u každého jídla, 10 = 2 u každého.
         places_per_food = scenario.line_places // food_count
         self.food = [simpy.Resource(self.env, places_per_food)
                      for _ in range(food_count)]

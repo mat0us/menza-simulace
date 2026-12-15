@@ -1,60 +1,67 @@
-"""Jediný vstupní bod projektu: `python -m menza <příkaz>`. Čas v minutách; výchozí parametry jsou ILUSTRAČNÍ.
+"""Simulace menzy: `python -m menza <příkaz>`. Čas v minutách; výchozí parametry jsou ILUSTRAČNÍ.
 
 Příkazy (podrobně docs/PRACOVNI_POSTUP.md):
-  run          simulace, tabulky, grafy a zpráva do --output (výchozí 30 opakování z konfigurace)
+  run          simulace, tabulky, grafy a zpráva do --output (opakování z konfigurace, 30)
   quick        totéž se 2 opakováními do vysledky_zkusebni/
-  validate     samostatné teoretické ověření M/M/c
-  contract     zapíše kontrakt vysledky/prubehy.json pro vizualizaci
-  viz          kontrakt + sestavení viz/dist/*.html
-  build        run + validate + viz (kompletní build)
-  test         Python testy + JS testy (golden jen 2 opakování)
-  check        jako test, ale golden i s 30 opakováními (~70 s)
-  golden       přepíše tests/golden/golden.json aktuálními výstupy (po ZÁMĚRNÉ změně výsledků)
+  validate     teoretické ověření modelu pokladen proti M/M/c
+  contract     zapíše průběhy vysledky/prubehy.json (vstup samostatné vizualizace viz/)
+  build        run + validate + contract
+  test         testy simulace (golden jen 2 opakování)
+  check        testy simulace včetně golden 30 opakování (~70 s)
+  golden       přepíše tests/golden/golden.json (jen po ZÁMĚRNÉ změně výsledků)
+  submission   zabalí jen simulaci (bez viz/) do odevzdani/simulace_menzy.zip
   import-data  naměřené doby obsluhy (CSV) -> kalibrovaná konfigurace
   write-config zapíše úplnou výchozí konfiguraci
-Bez příkazu s přepínači (např. `--replications 2`) se spustí `run`.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
-import json
 import os
 import platform
-import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from dataclasses import asdict, replace
 from importlib.metadata import version
 from pathlib import Path
 
 from .config import SimulationConfig, load_config
-from .contract import build_contract, check_contract
+from .contract import build_contract, check_contract, content_sha256, to_json
 from .data_import import calibrate
 from .experiments import run_experiments
-from .outputs import source_sha256, write_experiment_results, write_json, write_report
+from .outputs import source_sha256, write_json, write_experiment_results, write_report
 from .plots import make_plots
 from .validation import validate_mmc
 
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMANDS = ("run", "quick", "validate", "contract", "viz", "build", "test", "check",
-            "golden", "import-data", "write-config")
 
 # Knihovny, jejichž verze ovlivňují bitovou shodu výsledků.
 TRACKED_PACKAGES = ("simpy", "numpy", "scipy", "matplotlib")
 
+# Výstupy, jejichž SHA-256 hlídá golden test.
+GOLDEN_FILES = ("souhrn.csv", "opakovani.csv", "parova_porovnani.csv",
+                "priklad_stravnici.csv", "VYSLEDKY.md")
 
-# === 1. Příkazy simulace ===
+# Co patří do odevzdání simulace (cesty od kořene projektu; vizualizace viz/ ne).
+SUBMISSION_FILES = (
+    "README.md", "konfigurace.json", "requirements.txt", "requirements-lock.txt",
+    "menza/*.py", "tests/*.py", "tests/golden/golden.json",
+    "data/*", "data/podklady/*", "docs/*.md", "vysledky/*",
+)
+SUBMISSION_EXCLUDED = {"vysledky/prubehy.json"}   # data jen pro vizualizaci
+
+
+# === 1. Simulace ===
 
 def load(args) -> SimulationConfig:
     """Konfigurace z `--config`; `--replications` přepíše počet opakování."""
     config = load_config(args.config)
-    if getattr(args, "replications", None) is not None:
+    if args.replications is not None:
         config = replace(config, replications=args.replications)
         config.validate()
-
     return config
 
 
@@ -82,8 +89,7 @@ def cmd_run(args) -> None:
 
 def cmd_quick(args) -> None:
     """Rychlý běh: 2 opakování do `vysledky_zkusebni/`."""
-    args.replications = 2
-    args.output = Path("vysledky_zkusebni")
+    args.replications, args.output = 2, Path("vysledky_zkusebni")
     cmd_run(args)
 
 
@@ -96,88 +102,50 @@ def cmd_validate(args) -> None:
         raise SystemExit("Teoretické ověření neprošlo; zkontrolujte overeni_mmc.csv.")
 
 
-# === 2. Vizualizace ===
-
 def cmd_contract(args) -> None:
-    """Zapíše kontrakt `prubehy.json`, který čte vizualizace."""
+    """Zapíše průběhy jednotlivých strávníků `prubehy.json` pro vizualizaci."""
     contract = build_contract(load(args))
     check_contract(contract)
     args.output.mkdir(parents=True, exist_ok=True)
-
     path = args.output / "prubehy.json"
-    text = json.dumps(contract, ensure_ascii=False, separators=(",", ":"),
-                      allow_nan=False)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(to_json(contract), encoding="utf-8")
     print(f"Kontrakt: {path} ({len(contract['scenarios'])} průběhů)", flush=True)
 
 
-def cmd_viz(args) -> None:
-    """Kontrakt + sestavení `viz/dist/*.html`."""
-    cmd_contract(args)
-    subprocess.run([sys.executable, str(ROOT / "viz/build.py"),
-                    "--contract", str(args.output / "prubehy.json")], check=True)
-
-
 def cmd_build(args) -> None:
-    """Kompletní build: experiment, ověření M/M/c a vizualizace."""
+    """Kompletní běh: experiment, ověření M/M/c a průběhy pro vizualizaci."""
     cmd_run(args)
     cmd_validate(args)
-    cmd_viz(args)
+    cmd_contract(args)
 
 
-# === 3. Testy a golden ===
-
-def _test_steps() -> list[list[str]]:
-    """Příkazy, které spustí testy: Python vždy, JS jen když jsou nainstalované."""
-    steps = [[sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."]]
-
-    if shutil.which("node") and (ROOT / "node_modules/esbuild").exists():
-        # JS testy načítají moduly sestavené bundlerem (viz/.build/lib.cjs).
-        steps += [["node", "viz/bundle.mjs"],
-                  ["node", "node_modules/typescript/bin/tsc", "--noEmit",
-                   "-p", "viz/tsconfig.json"]]
-        steps += [["node", f"tests/{name}"]
-                  for name in ("test_spatial.cjs", "test_spatial_ui.cjs")]
-    else:
-        print("Node nebo závislosti vizualizace chybí (`npm ci`): "
-              "JS testy se přeskakují.", flush=True)
-
-    return steps
-
+# === 2. Testy a golden ===
 
 def run_tests(full: bool) -> None:
-    """Spustí testy; `full` zapne golden shodu i pro 30 opakování."""
+    """Testy simulace; `full` zapne golden shodu i pro 30 opakování."""
     env = {**os.environ, **({"MENZA_FULL": "1"} if full else {})}
-
-    for step in _test_steps():
-        print("$", " ".join(step), flush=True)
-        if subprocess.run(step, cwd=ROOT, env=env).returncode:
-            raise SystemExit("Test selhal.")
-
-    if not (ROOT / "viz/dist/menza-3d.html").exists():
-        print("Pozor: JS testy čtou viz/dist/menza-3d.html; "
-              "vytvoříte ho příkazem `python -m menza viz`.")
+    step = [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."]
+    print("$", " ".join(step), flush=True)
+    if subprocess.run(step, cwd=ROOT, env=env).returncode:
+        raise SystemExit("Test selhal.")
 
 
 def cmd_test(args) -> None:
-    """Python a JS testy (golden jen 2 opakování)."""
+    """Testy simulace (golden jen 2 opakování)."""
     run_tests(full=False)
 
 
 def cmd_check(args) -> None:
-    """Jako `test`, ale golden i s 30 opakováními."""
+    """Testy simulace včetně golden s 30 opakováními."""
     run_tests(full=True)
 
 
-def _sha(path: Path) -> str:
+def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def cmd_golden(args) -> None:
-    """Přepočítá hashe: 2 a 30 opakování a HTML vizualizace; jen po záměrné změně."""
-    files = ["souhrn.csv", "opakovani.csv", "parova_porovnani.csv",
-             "priklad_stravnici.csv", "VYSLEDKY.md"]
-    golden_path = ROOT / "tests/golden/golden.json"
+    """Přepočítá hashe výstupů pro 2 a 30 opakování a kontraktu; jen po záměrné změně."""
     golden = {
         "_note": "SHA-256 výstupů; přepisuje `python -m menza golden`. "
                  "Bitová shoda platí pro verze z requirements-lock.txt.",
@@ -191,22 +159,36 @@ def cmd_golden(args) -> None:
             subprocess.run([sys.executable, "-m", "menza", "run",
                             "--replications", str(count), "--output", str(out)],
                            cwd=ROOT, check=True, capture_output=True)
-            golden[f"replications_{count}"] = {name: _sha(out / name) for name in files}
+            golden[f"replications_{count}"] = {
+                name: _sha256(out / name) for name in GOLDEN_FILES}
 
-        subprocess.run([sys.executable, "-m", "menza", "contract",
-                        "--output", directory],
-                       cwd=ROOT, check=True, capture_output=True)
-        subprocess.run([sys.executable, "viz/build.py", "--contract",
-                        str(Path(directory) / "prubehy.json"), "--dist", directory],
-                       cwd=ROOT, check=True, capture_output=True)
-        golden["viz_html"] = {name: _sha(Path(directory) / name)
-                              for name in ("menza-3d.html", "menza-3d-preview.html")}
-
-    write_json(golden_path, golden)
-    print(f"Zapsáno {golden_path}. Zkontroluj, že změna výsledků byla záměrná.")
+    golden["contract"] = content_sha256(build_contract(load(args)))
+    path = ROOT / "tests/golden/golden.json"
+    write_json(path, golden)
+    print(f"Zapsáno {path}. Zkontroluj, že změna výsledků byla záměrná.")
 
 
-# === 4. Data a konfigurace ===
+# === 3. Odevzdání, data a konfigurace ===
+
+def submission_files() -> list[Path]:
+    """Soubory odevzdání simulace (bez vizualizace a bez skrytých souborů)."""
+    files = {path for pattern in SUBMISSION_FILES for path in ROOT.glob(pattern)
+             if path.is_file() and not path.name.startswith(".")}
+    return sorted(path for path in files
+                  if path.relative_to(ROOT).as_posix() not in SUBMISSION_EXCLUDED)
+
+
+def cmd_submission(args) -> None:
+    """Zabalí jen simulaci do `odevzdani/simulace_menzy.zip` (složka `simulace_menzy/`)."""
+    target = ROOT / "odevzdani/simulace_menzy.zip"
+    target.parent.mkdir(exist_ok=True)
+    files = submission_files()
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
+        for path in files:
+            archive.write(path, Path("simulace_menzy") / path.relative_to(ROOT))
+    print(f"Odevzdání: {target} ({len(files)} souborů). "
+          "Výsledky ve vysledky/ jsou ze stavu posledního `build`.")
+
 
 def cmd_import_data(args) -> None:
     """Naměřené doby obsluhy (CSV) -> kalibrovaná konfigurace."""
@@ -222,63 +204,47 @@ def cmd_write_config(args) -> None:
     write_json(args.write, asdict(load(args)))
 
 
-# === 5. Příkazový řádek ===
+# === 4. Příkazový řádek ===
 
-def _build_parser() -> argparse.ArgumentParser:
-    """Argumenty příkazové řádky: společné přepínače a podpříkaz pro každý příkaz."""
+COMMANDS = {
+    "run": cmd_run, "quick": cmd_quick, "validate": cmd_validate,
+    "contract": cmd_contract, "build": cmd_build, "test": cmd_test,
+    "check": cmd_check, "golden": cmd_golden, "submission": cmd_submission,
+    "import-data": cmd_import_data, "write-config": cmd_write_config,
+}
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Společné přepínače a podpříkaz pro každý příkaz."""
     shared = argparse.ArgumentParser(add_help=False)
-    shared.add_argument(
-        "--config", type=Path, default=ROOT / "konfigurace.json",
-        help="JSON konfigurace (výchozí konfigurace.json v kořeni projektu)")
-    shared.add_argument(
-        "--output", type=Path, default=Path("vysledky"),
-        help="výstupní složka (výchozí vysledky)")
-    shared.add_argument(
-        "--replications", type=int,
-        help="přepsat počet opakování hlavních experimentů")
+    shared.add_argument("--config", type=Path, default=ROOT / "konfigurace.json",
+                        help="JSON konfigurace (výchozí konfigurace.json)")
+    shared.add_argument("--output", type=Path, default=Path("vysledky"),
+                        help="výstupní složka (výchozí vysledky)")
+    shared.add_argument("--replications", type=int,
+                        help="přepsat počet opakování hlavních experimentů")
 
     parser = argparse.ArgumentParser(
         prog="python -m menza", description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = parser.add_subparsers(dest="command", required=True, metavar="příkaz")
-
+    commands = parser.add_subparsers(dest="command", required=True, metavar="příkaz")
     for name in COMMANDS:
-        p = sub.add_parser(name, parents=[shared], help="viz `python -m menza --help`")
-        if name == "run":   # staré přepínače
-            p.add_argument("--validate", action="store_true",
-                           help="(zastaralé) totéž co příkaz validate")
-            p.add_argument("--write-config", dest="write", type=Path,
-                           help="(zastaralé) totéž co write-config")
+        command = commands.add_parser(name, parents=[shared])
         if name == "import-data":
-            p.add_argument("csv", type=Path,
-                           help="CSV s dobami obsluhy (formát obsluha_sablona.csv)")
-            p.add_argument("--write", type=Path,
-                           default=ROOT / "configs/kalibrovana.json",
-                           help="kam zapsat kalibrovanou konfiguraci")
+            command.add_argument("csv", type=Path,
+                                 help="CSV s dobami obsluhy (formát obsluha_sablona.csv)")
+            command.add_argument("--write", type=Path,
+                                 default=ROOT / "configs/kalibrovana.json",
+                                 help="kam zapsat kalibrovanou konfiguraci")
         if name == "write-config":
-            p.add_argument("write", type=Path, help="cílový soubor")
+            command.add_argument("write", type=Path, help="cílový soubor")
 
     return parser
 
 
 def main(argv: list[str] | None = None) -> None:
-    """Vstupní bod: rozebere argumenty a spustí příslušný příkaz `cmd_...`."""
-    argv = list(sys.argv[1:] if argv is None else argv)
-
-    # Zpětná kompatibilita: `python -m menza --replications 2` spustí `run`.
-    starts_with_option = argv and argv[0].startswith("-")
-    if not argv or (starts_with_option and argv[0] not in ("-h", "--help")):
-        argv.insert(0, "run")
-
-    args = _build_parser().parse_args(argv)
-
-    # Zastaralé přepínače příkazu `run` se přesměrují na nové příkazy.
-    if args.command == "run" and args.validate:
-        args.command = "validate"
-    elif args.command == "run" and args.write:
-        args.command = "write-config"
-
-    globals()["cmd_" + args.command.replace("-", "_")](args)
+    args = build_parser().parse_args(argv)
+    COMMANDS[args.command](args)
 
 
 if __name__ == "__main__":

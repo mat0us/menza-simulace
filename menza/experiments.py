@@ -1,14 +1,14 @@
 """Experimentální plán, běh opakování, agregace a párová porovnání.
 
-Co se zkouší, určují „stavitelé scénářů“: každý vrátí jednu rodinu variant menzy
-(počty pokladen, kapacity linky, poptávka a podobně). Pak se každá varianta simuluje
-v několika opakováních (dnech) a výsledky se shrnou do intervalů spolehlivosti.
+Každá funkce `_...` v sekci 1 vrátí jednu rodinu variant menzy (počty pokladen,
+kapacity linky, poptávka a podobně). Každá varianta se simuluje v několika
+opakováních (dnech) a výsledky se shrnou do intervalů spolehlivosti.
 
-Nový scénář: buď záznam `custom_scenarios` v konfiguraci (bez kódu), nebo jedna funkce
-s dekorátorem `@scenario_builder` níže; porovnání se pak určí polem `Scenario.compare`.
+Nový scénář: záznam `custom_scenarios` v konfiguraci (bez kódu), nebo nová funkce
+přidaná do `FAMILIES`; párové porovnání určuje pole `Scenario.compare`.
 
 Jak číst tento soubor (od shora dolů):
-  1. Registr stavitelů   `scenario_builder`, rodiny scénářů, `build_scenarios`
+  1. Rodiny scénářů      jedna funkce = jedna rodina, `build_scenarios`
   2. Agregace            souhrn opakování a párové rozdíly B - A
   3. Běh experimentu     `run_experiments`: všechny scénáře × všechna opakování
 """
@@ -20,26 +20,12 @@ from typing import Callable
 from .config import Scenario, SimulationConfig, apply_overrides
 from .inputs import generate_inputs
 from .metrics import (
-    aggregated_extra_names, aggregated_names, confidence_interval, paired_names,
-    summarize_run,
+    PAIRED_METRICS, confidence_interval, summarize_run, summary_columns,
 )
 from .model import CanteenModel, CustomerRecord
 
 
-# === 1. Registr stavitelů scénářů ===
-
-Builder = Callable[[SimulationConfig, Scenario], list[Scenario]]
-
-# Pořadí registrace = pořadí scénářů ve výstupech.
-SCENARIO_BUILDERS: list[Builder] = []
-
-
-def scenario_builder(function: Builder) -> Builder:
-    """Zaregistruje funkci `(config, základní_scénář) -> [Scenario]`."""
-    SCENARIO_BUILDERS.append(function)
-
-    return function
-
+# === 1. Rodiny scénářů ===
 
 def _baseline(config: SimulationConfig) -> str:
     """Jméno základní varianty, se kterou se srovnává většina ostatních."""
@@ -54,7 +40,6 @@ def _versus_baseline(
                    compare=(_baseline(config), name), **changes)
 
 
-@scenario_builder
 def _cashiers_and_waves(config, base):
     """Počty pokladen při rozložené výuce i při výuce končící naráz."""
     scenarios: list[Scenario] = []
@@ -88,7 +73,6 @@ def _cashiers_and_waves(config, base):
     return scenarios
 
 
-@scenario_builder
 def _line_capacity(config, base):
     """Kolik míst u pultů (`line_places`)."""
     return [
@@ -98,7 +82,6 @@ def _line_capacity(config, base):
     ]
 
 
-@scenario_builder
 def _self_checkout(config, base):
     """Samoobslužné pokladny navíc k obsluhovaným."""
     scenarios = []
@@ -112,7 +95,6 @@ def _self_checkout(config, base):
     return scenarios
 
 
-@scenario_builder
 def _payment_time(config, base):
     """Pomalejší platba (násobek doby platby) při různých počtech pokladen."""
     scenarios = []
@@ -126,7 +108,6 @@ def _payment_time(config, base):
     return scenarios
 
 
-@scenario_builder
 def _demand_and_line_time(config, base):
     """Víc či méně lidí a rychlejší či pomalejší výdej u pultů."""
     scenarios = [
@@ -143,7 +124,6 @@ def _demand_and_line_time(config, base):
     return scenarios
 
 
-@scenario_builder
 def _balking(config, base):
     """Odmítání při různém prahu a náhodně vynechávané vlny."""
     scenarios = [
@@ -156,7 +136,6 @@ def _balking(config, base):
     return scenarios
 
 
-@scenario_builder
 def _rail_capacity(config, base):
     """Kapacita L-lišty a varianta, kde se u pultů smí předbíhat."""
     if not config.service_network:
@@ -174,7 +153,6 @@ def _rail_capacity(config, base):
     return scenarios
 
 
-@scenario_builder
 def _tray_capacity(config, base):
     """Počet míst na odběr táců při různých počtech pokladen, s odmítáním i bez."""
     if not config.service_network:
@@ -201,7 +179,6 @@ def _tray_capacity(config, base):
     return scenarios
 
 
-@scenario_builder
 def _custom_scenarios(config, base):
     """Scénáře zadané daty v konfiguraci (`custom_scenarios`)."""
     scenarios = []
@@ -214,15 +191,21 @@ def _custom_scenarios(config, base):
     return scenarios
 
 
+# Pořadí rodin = pořadí scénářů ve výstupech.
+FAMILIES = (
+    _cashiers_and_waves, _line_capacity, _self_checkout, _payment_time,
+    _demand_and_line_time, _balking, _rail_capacity, _tray_capacity,
+    _custom_scenarios,
+)
+
+
 def build_scenarios(config: SimulationConfig) -> list[Scenario]:
-    """Všechny scénáře experimentu (v pořadí registrace) a kontrola jejich jmen."""
+    """Všechny scénáře experimentu (v pořadí rodin) a kontrola jejich jmen."""
     base = Scenario(
         "", "", config.cashiers, config.line_places, config.balk_limit,
         tray_stations=config.tray_stations, rail_capacity=config.rail_capacity,
         pass_through=config.pass_through)
-    scenarios = [scenario
-                 for builder in SCENARIO_BUILDERS
-                 for scenario in builder(config, base)]
+    scenarios = [scenario for family in FAMILIES for scenario in family(config, base)]
 
     names = {scenario.name for scenario in scenarios}
     if len(names) != len(scenarios):
@@ -254,9 +237,7 @@ def aggregate(rows: list[dict], config: SimulationConfig) -> list[dict]:
         selected = [row for row in rows if row["scenario"] == scenario]
         summary = {key: selected[0][key] for key in _SCENARIO_COLUMNS}
 
-        metrics = (*aggregated_names(), "active_waves",
-                   *aggregated_extra_names(selected[0]))
-        for metric in metrics:
+        for metric in summary_columns(selected[0]):
             interval = confidence_interval(
                 [row[metric] for row in selected], config.confidence)
             for statistic, value in interval.items():
@@ -275,7 +256,7 @@ def paired_comparisons(
     output = []
 
     for a, b in (scenario.compare for scenario in scenarios if scenario.compare):
-        for metric in paired_names():
+        for metric in PAIRED_METRICS:
             diffs = [lookup[(b, i)][metric] - lookup[(a, i)][metric]
                      for i in range(config.replications)]
             output.append({"scenario_a": a, "scenario_b": b, "metric": metric,
