@@ -1,26 +1,21 @@
-"""Metriky jednoho běhu (registr) a intervaly spolehlivosti nad opakováními.
+"""Metriky jednoho simulovaného dne a intervaly spolehlivosti přes opakování.
 
-Každá metrika je malá funkce, která z deníku jednoho dne (`RunView`) vrátí jedno číslo:
-kolik lidí přišlo, jak dlouho čekali, jak byla vytížená pokladna a podobně.
-
-Nová metrika = jedna funkce s dekorátorem `@metric(...)` v sekci 3; zařadí se do řádku
-`opakovani.csv`, do agregace (`aggregate=True`) i do párových porovnání (`paired=True`).
-Pořadí sloupců v CSV určuje pořadí registrace; starší pořadí je pro bitovou shodu
-výstupů pevně dané v `SUMMARY_ORDER` a `PAIRED_ORDER`, nové metriky se připojují
-na konec.
+`summarize_run` z deníků strávníků (`CustomerRecord`) spočítá všechny metriky jednoho
+dne; pořadí klíčů ve vráceném slovníku je pořadí sloupců v `opakovani.csv`.
+Nová metrika = nový klíč v jedné z funkcí `_..._metrics` níže, a má-li se objevit
+v souhrnu či párovém porovnání, také v `SUMMARY_METRICS` / `PAIRED_METRICS`
+(nové názvy vždy na konec, ať se nemění pořadí sloupců starších výstupů).
 
 Jak číst tento soubor (od shora dolů):
-  1. Pomocné výpočty   obsazený čas, nejdelší fronta, `RunView` (pohled na jeden den)
-  2. Registr metrik    dekorátory `@metric` a `@metric_group`, pořadí sloupců
-  3. Definice metrik   jednotlivé metriky (pořadí = pořadí sloupců v opakovani.csv)
-  4. Souhrn běhu       `summarize_run` a `confidence_interval`
+  1. Pomocné výpočty   obsazený čas a nejdelší fronta z intervalů
+  2. Metriky dne       `summarize_run` a jeho části
+  3. Statistika        které metriky se shrnují, interval spolehlivosti
 """
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from functools import cached_property
-from typing import Callable, Iterable
+from typing import Iterable
 
 import numpy as np
 from scipy.stats import t
@@ -56,134 +51,186 @@ def maximum_queue(intervals: Iterable[tuple[float, float]]) -> int:
     return maximum
 
 
+# === 2. Metriky jednoho dne ===
+
 @dataclass
-class RunView:
-    """Co vidí funkce metriky: záznamy jednoho běhu a okno pozorování."""
-    records: list[CustomerRecord]
+class Day:
+    """Záznamy jednoho běhu rozdělené do skupin a okno, ve kterém se měří využití."""
     config: SimulationConfig
     scenario: Scenario
-    cohort_start: float      # příchozí od tohoto času se počítají do čekání
-    start: float             # začátek okna pro využití (nejméně 0)
+    served: list[CustomerRecord]    # prošli celou menzou
+    arrivals: list[CustomerRecord]  # přišli v pozorovaném okně, i odmítnutí
+    cohort: list[CustomerRecord]    # obsloužení z pozorovaného okna; z nich čekání
+    start: float                    # okno pro využití (nejdřív od otevření)
     end: float
     duration: float
 
-    @cached_property
-    def served(self) -> list[CustomerRecord]:
-        """Strávníci, kteří prošli celou menzou."""
-        return [r for r in self.records if r.status == "served"]
-
-    @cached_property
-    def cohort(self) -> list[CustomerRecord]:
-        """Obsloužení, kteří přišli v pozorovaném okně; z nich se počítá čekání."""
-        return [r for r in self.served if r.arrival >= self.cohort_start]
-
-    @cached_property
-    def arrivals(self) -> list[CustomerRecord]:
-        """Všichni, kdo přišli v pozorovaném okně, i odmítnutí."""
-        return [r for r in self.records if r.arrival >= self.cohort_start]
-
-    @cached_property
-    def network_records(self) -> list[CustomerRecord]:
-        """Obsloužení, kteří prošli sítí výdeje; bez sítě je seznam prázdný."""
-        return [r for r in self.served if r.food_start is not None]
-
-    @cached_property
-    def stage_intervals(self) -> dict[str, tuple[list, list]]:
-        """Pro každý stupeň výdeje dvojice seznamů intervalů: (čekání, obsluha)."""
-        records = self.network_records
-        with_salad = [r for r in records if r.salad_start is not None]
-        with_drink = [r for r in records if r.drink_start is not None]
-
-        return {
-            "tray": ([(r.arrival, r.line_start) for r in records],
-                     [(r.line_start, r.tray_end) for r in records]),
-            "food": ([(r.tray_end, r.food_start) for r in records],
-                     [(r.food_start, r.food_end) for r in records]),
-            "salad": ([(r.food_end, r.salad_start) for r in with_salad],
-                      [(r.salad_start, r.salad_end) for r in with_salad]),
-            # K pití se jde ze salátu, a když si ho dotyčný nevzal, od jídla.
-            "drink": ([(r.salad_end if r.salad_end is not None else r.food_end,
-                        r.drink_start) for r in with_drink],
-                      [(r.drink_start, r.drink_end) for r in with_drink]),
-        }
-
-    @cached_property
-    def capacities(self) -> dict[str, int]:
-        """Kolik lidí se vejde naráz do jednotlivých stupňů výdeje."""
-        network = self.config.service_network
-
-        return {
-            "tray": self.scenario.tray_stations,
-            "food": self.scenario.line_places,
-            "salad": network.salad_places if network else 1,
-            "drink": network.drink_places if network else 1,
-        }
-
-    def mean_of(self, attribute: str) -> float:
-        """Průměr vlastnosti záznamu přes `cohort`; bez obsloužených je to NaN."""
+    def mean(self, attribute: str) -> float:
+        """Průměr vlastnosti záznamu přes kohortu; bez obsloužených NaN."""
         if not self.cohort:
             return math.nan
-
         return float(np.mean([getattr(r, attribute) for r in self.cohort]))
 
-
-# === 2. Registr metrik ===
-
-@dataclass(frozen=True)
-class MetricSpec:
-    """Jedna zaregistrovaná metrika: funkce a popis pro tabulky a grafy."""
-    name: str
-    function: Callable[[RunView], float]
-    unit: str            # "min", "osob", "podíl"
-    label: str           # česky, pro popisky
-    aggregate: bool      # souhrn přes opakování (souhrn.csv, intervaly spolehlivosti)
-    paired: bool         # párová porovnání scénářů se stejným seedem
+    def busy(self, intervals: Iterable[tuple[float, float]]) -> float:
+        """Obsazený čas v okně měření."""
+        return occupied_time(intervals, self.start, self.end)
 
 
-@dataclass(frozen=True)
-class MetricGroup:
-    """Metriky s dynamickými názvy (podle jídel, pokladen); funkce vrací `dict`."""
-    function: Callable[[RunView], dict[str, float]]
-    owns: Callable[[str], bool]   # patří klíč výstupu této skupině?
-    aggregate: bool
+def summarize_run(
+    records: list[CustomerRecord], config: SimulationConfig, scenario: Scenario,
+    observation_start: float | None = None,
+) -> dict[str, float]:
+    """Všechny metriky jednoho dne (pořadí klíčů = sloupce CSV)."""
+    # Čekání zahrnuje i frontu před otevřením, využití se měří až od otevření.
+    # Explicitní `observation_start` slouží jako zahřívání u ověření M/M/c.
+    cohort_start = config.arrival_start
+    if observation_start is not None:
+        cohort_start = observation_start
+    start, end = max(0.0, cohort_start), config.horizon
+    if end - start <= 0:
+        raise ValueError("Pozorovací okno musí mít kladnou délku.")
+
+    served = [r for r in records if r.status == "served"]
+    day = Day(
+        config, scenario, served,
+        arrivals=[r for r in records if r.arrival >= cohort_start],
+        cohort=[r for r in served if r.arrival >= cohort_start],
+        start=start, end=end, duration=end - start)
+
+    metrics = {**_basic_metrics(day), **_stage_metrics(day),
+               **_per_food_metrics(day), **_checkout_metrics(day)}
+
+    # Jistič proti chybě v modelu: počty sedí a využití leží v <0; 1>.
+    assert metrics["arrivals"] == metrics["served"] + metrics["balked"]
+    assert all(-1e-12 <= value <= 1 + 1e-12 for key, value in metrics.items()
+               if ("utilization" in key or key.startswith("util_"))
+               and math.isfinite(value))
+
+    return metrics
 
 
-METRICS: dict[str, MetricSpec] = {}
-GROUPS: list[MetricGroup] = []
+def _basic_metrics(day: Day) -> dict[str, float]:
+    """Počty, celkové čekání, fronty a využití linky, doběh po zavření."""
+    balked = sum(r.status == "balked" for r in day.arrivals)
+    waits = [r.total_wait for r in day.cohort]
+    # U sítě výdeje se obsazenost linky počítá u jídla, jinak podle celé linky.
+    line_busy = day.busy((r.food_start, r.food_end) if r.food_start is not None
+                         else (r.line_start, r.line_end) for r in day.served)
+    latest = max((r.departure for r in day.served), default=day.end)
 
-# Pořadí registrace = pořadí sloupců.
-ENTRIES: list[MetricSpec | MetricGroup] = []
-
-
-def metric(
-    name: str, *, unit: str, label: str, aggregate: bool = True, paired: bool = False,
-):
-    """Dekorátor: zaregistruje funkci `(RunView) -> číslo` jako metriku `name`."""
-    def register(function):
-        if name in METRICS:
-            raise ValueError(f"Metrika {name} je zaregistrovaná dvakrát.")
-        METRICS[name] = MetricSpec(name, function, unit, label, aggregate, paired)
-        ENTRIES.append(METRICS[name])
-
-        return function
-
-    return register
-
-
-def metric_group(*, owns: Callable[[str], bool], aggregate: bool = False):
-    """Dekorátor: zaregistruje funkci `(RunView) -> dict` s dynamickými názvy."""
-    def register(function):
-        GROUPS.append(MetricGroup(function, owns, aggregate))
-        ENTRIES.append(GROUPS[-1])
-
-        return function
-
-    return register
+    return {
+        "arrivals": len(day.arrivals),
+        "served": len(day.cohort),
+        "balked": balked,
+        "balk_fraction": balked / len(day.arrivals) if day.arrivals else math.nan,
+        "mean_line_wait": day.mean("line_wait"),
+        "mean_checkout_wait": day.mean("checkout_wait"),
+        "mean_wait": day.mean("total_wait"),
+        "p95_wait": (float(np.percentile(waits, day.config.percentile))
+                     if waits else math.nan),
+        "max_line_queue": maximum_queue((r.arrival, r.line_start) for r in day.served),
+        "max_checkout_queue": maximum_queue(
+            (r.line_end, r.checkout_start) for r in day.served),
+        "line_utilization": line_busy / (day.scenario.line_places * day.duration),
+        "drain_time": max(0.0, latest - day.end),
+        "in_system_at_close": sum(r.arrival < day.end and r.departure > day.end
+                                  for r in day.served),
+    }
 
 
-# Pořadí sloupců původního výstupu (bitová shoda s dřívějšími CSV).
-# Nové metriky se připojí za ně.
-SUMMARY_ORDER = (
+def _stage_metrics(day: Day) -> dict[str, float]:
+    """Pro každý stupeň výdeje: průměrné čekání, nejdelší fronta a využití."""
+    metrics = {f"mean_{stage}_wait": day.mean(f"{stage}_wait")
+               for stage in ("tray", "food", "salad", "drink", "exit")}
+
+    # Intervaly (čekání, obsluha) jen u těch, kdo prošli sítí výdeje.
+    network = [r for r in day.served if r.food_start is not None]
+    salad = [r for r in network if r.salad_start is not None]
+    drink = [r for r in network if r.drink_start is not None]
+    intervals = {
+        "tray": ([(r.arrival, r.line_start) for r in network],
+                 [(r.line_start, r.tray_end) for r in network]),
+        "food": ([(r.tray_end, r.food_start) for r in network],
+                 [(r.food_start, r.food_end) for r in network]),
+        "salad": ([(r.food_end, r.salad_start) for r in salad],
+                  [(r.salad_start, r.salad_end) for r in salad]),
+        # K pití se jde ze salátu, a když si ho dotyčný nevzal, od jídla.
+        "drink": ([(r.salad_end if r.salad_end is not None else r.food_end,
+                    r.drink_start) for r in drink],
+                  [(r.drink_start, r.drink_end) for r in drink]),
+    }
+    service = day.config.service_network
+    capacity = {
+        "tray": day.scenario.tray_stations, "food": day.scenario.line_places,
+        "salad": service.salad_places if service else 1,
+        "drink": service.drink_places if service else 1,
+    }
+
+    for stage, (waiting, serving) in intervals.items():
+        metrics[f"max_{stage}_queue"] = maximum_queue(waiting)
+        metrics[f"{stage}_utilization"] = (
+            day.busy(serving) / (capacity[stage] * day.duration))
+
+    return metrics
+
+
+def _per_food_metrics(day: Day) -> dict[str, float]:
+    """Fronta a využití u každého jídla zvlášť a počty návštěv salátu a pití."""
+    service = day.config.service_network
+    if not service:
+        return {}
+
+    # Místa u pultů se rovnoměrně dělí mezi jídla.
+    food_count = len(service.food_names)
+    capacity = day.duration * day.scenario.line_places / food_count
+    network = [r for r in day.served if r.food_start is not None]
+
+    metrics: dict[str, float] = {}
+    for index in range(food_count):
+        members = [r for r in network if r.food_index == index]
+        metrics[f"food_{index + 1}_max_queue"] = maximum_queue(
+            (r.tray_end, r.food_start) for r in members)
+        metrics[f"food_{index + 1}_utilization"] = (
+            day.busy((r.food_start, r.food_end) for r in members) / capacity)
+
+    metrics["salad_visits"] = sum(r.salad_start is not None for r in day.cohort)
+    metrics["drink_visits"] = sum(r.drink_start is not None for r in day.cohort)
+
+    return metrics
+
+
+def _checkout_metrics(day: Day) -> dict[str, float]:
+    """Využití běžných a samoobslužných pokladen, všech dohromady a každé zvlášť."""
+    cashiers, self_checkouts = day.scenario.cashiers, day.scenario.self_checkouts
+
+    def busy_where(condition) -> float:
+        return day.busy((r.checkout_start, r.departure)
+                        for r in day.served if condition(r))
+
+    regular = busy_where(lambda r: r.checkout_kind == "regular")
+    self_service = busy_where(lambda r: r.checkout_kind == "self")
+    metrics = {
+        "regular_utilization": (regular / (cashiers * day.duration)
+                                if cashiers else math.nan),
+        "self_utilization": (self_service / (self_checkouts * day.duration)
+                             if self_checkouts else math.nan),
+        "checkout_utilization": (busy_where(lambda r: True)
+                                 / ((cashiers + self_checkouts) * day.duration)),
+    }
+
+    ids = [f"cashier_{i + 1}" for i in range(cashiers)]
+    ids += [f"self_{i + 1}" for i in range(self_checkouts)]
+    for checkout_id in ids:
+        busy = busy_where(lambda r: r.checkout_id == checkout_id)
+        metrics[f"util_{checkout_id}"] = busy / day.duration
+
+    return metrics
+
+
+# === 3. Souhrn přes opakování ===
+
+# Metriky v souhrnu (souhrn.csv) a v párových porovnáních, v pořadí sloupců.
+SUMMARY_METRICS = (
     "arrivals", "served", "balked", "balk_fraction", "mean_wait", "p95_wait",
     "mean_line_wait", "mean_checkout_wait", "max_line_queue", "max_checkout_queue",
     "line_utilization", "regular_utilization", "self_utilization",
@@ -193,285 +240,20 @@ SUMMARY_ORDER = (
     "max_drink_queue", "tray_utilization", "food_utilization", "salad_utilization",
     "drink_utilization",
 )
-PAIRED_ORDER = (
+PAIRED_METRICS = (
     "mean_wait", "balked", "served", "mean_line_wait", "mean_checkout_wait",
     "mean_tray_wait", "mean_food_wait", "mean_salad_wait", "mean_drink_wait",
     "mean_exit_wait",
 )
 
 
-def _in_legacy_order(legacy: tuple[str, ...], selected: list[str]) -> list[str]:
-    """Nejdřív názvy ve starém pevném pořadí, za nimi ostatní v pořadí registrace."""
-    return ([n for n in legacy if n in selected]
-            + [n for n in selected if n not in legacy])
-
-
-def aggregated_names() -> list[str]:
-    """Metriky pro souhrn.csv: nejdřív pevné pořadí, pak nově zaregistrované."""
-    names = [n for n, spec in METRICS.items() if spec.aggregate]
-
-    return _in_legacy_order(SUMMARY_ORDER, names)
-
-
-def aggregated_extra_names(row: dict) -> list[str]:
-    """Dynamické klíče (např. jednotlivá jídla) ze skupin s `aggregate=True`."""
-    return [key for key in row
-            if any(g.aggregate and g.owns(key) for g in GROUPS)]
-
-
-def paired_names() -> list[str]:
-    """Metriky pro párová porovnání: nejdřív pevné pořadí, pak nově zaregistrované."""
-    names = [n for n, spec in METRICS.items() if spec.paired]
-
-    return _in_legacy_order(PAIRED_ORDER, names)
-
-
-# === 3. Definice metrik (pořadí = pořadí sloupců v opakovani.csv) ===
-
-@metric("arrivals", unit="osob", label="Příchozí")
-def _arrivals(view):
-    return len(view.arrivals)
-
-
-@metric("served", unit="osob", label="Obsloužení", paired=True)
-def _served(view):
-    return len(view.cohort)
-
-
-@metric("balked", unit="osob", label="Odmítnutí", paired=True)
-def _balked(view):
-    return sum(r.status == "balked" for r in view.arrivals)
-
-
-@metric("balk_fraction", unit="podíl", label="Podíl odmítnutých")
-def _balk_fraction(view):
-    arrivals = len(view.arrivals)
-    if not arrivals:
-        return math.nan
-
-    return sum(r.status == "balked" for r in view.arrivals) / arrivals
-
-
-@metric("mean_line_wait", unit="min", label="Čekání v lince", paired=True)
-def _mean_line_wait(view):
-    return view.mean_of("line_wait")
-
-
-@metric("mean_checkout_wait", unit="min", label="Čekání na pokladnu", paired=True)
-def _mean_checkout_wait(view):
-    return view.mean_of("checkout_wait")
-
-
-@metric("mean_wait", unit="min", label="Průměrné čekání", paired=True)
-def _mean_wait(view):
-    return view.mean_of("total_wait")
-
-
-@metric("p95_wait", unit="min", label="Percentil čekání")
-def _p95_wait(view):
-    if not view.cohort:
-        return math.nan
-
-    waits = [r.total_wait for r in view.cohort]
-
-    return float(np.percentile(waits, view.config.percentile))
-
-
-@metric("max_line_queue", unit="osob", label="Nejdelší fronta u linky")
-def _max_line_queue(view):
-    return maximum_queue((r.arrival, r.line_start) for r in view.served)
-
-
-@metric("max_checkout_queue", unit="osob", label="Nejdelší fronta u pokladen")
-def _max_checkout_queue(view):
-    return maximum_queue((r.line_end, r.checkout_start) for r in view.served)
-
-
-@metric("line_utilization", unit="podíl", label="Využití linky")
-def _line_utilization(view):
-    # U sítě výdeje se obsazenost počítá u jídla, jinak podle celé linky.
-    intervals = ((r.food_start, r.food_end) if r.food_start is not None
-                 else (r.line_start, r.line_end) for r in view.served)
-    busy = occupied_time(intervals, view.start, view.end)
-
-    return busy / (view.scenario.line_places * view.duration)
-
-
-@metric("drain_time", unit="min", label="Vyprázdnění po zavření")
-def _drain_time(view):
-    latest = max((r.departure for r in view.served), default=view.end)
-
-    return max(0.0, latest - view.end)
-
-
-@metric("in_system_at_close", unit="osob", label="V systému při zavření")
-def _in_system_at_close(view):
-    return sum(r.arrival < view.end and r.departure > view.end for r in view.served)
-
-
-def _mean_wait_in(stage: str) -> Callable[[RunView], float]:
-    """Metrika: průměrné čekání ve stupni `stage` (funkce vázaná na jeden stupeň)."""
-    def compute(view):
-        return view.mean_of(f"{stage}_wait")
-
-    return compute
-
-
-def _max_queue_in(stage: str) -> Callable[[RunView], int]:
-    """Metrika: nejdelší fronta před stupněm `stage`."""
-    def compute(view):
-        return maximum_queue(view.stage_intervals[stage][0])
-
-    return compute
-
-
-def _utilization_of(stage: str) -> Callable[[RunView], float]:
-    """Metrika: využití stupně `stage` (obsazený čas dělený kapacitou × délkou okna)."""
-    def compute(view):
-        busy = occupied_time(view.stage_intervals[stage][1], view.start, view.end)
-
-        return busy / (view.capacities[stage] * view.duration)
-
-    return compute
-
-
-_WAIT_STAGES = (("tray", "u táců"), ("food", "u jídla"), ("salad", "u salátu"),
-                ("drink", "u pití"), ("exit", "na výstup z linky"))
-for _stage, _label in _WAIT_STAGES:
-    metric(f"mean_{_stage}_wait", unit="min", label=f"Čekání {_label}",
-           paired=True)(_mean_wait_in(_stage))
-
-
-# Pro každý stupeň: nejdelší fronta a využití (pořadí tray, food, salad, drink).
-_QUEUE_STAGES = (("tray", "táců"), ("food", "jídla"), ("salad", "salátu"),
-                 ("drink", "pití"))
-for _stage, _label in _QUEUE_STAGES:
-    metric(f"max_{_stage}_queue", unit="osob",
-           label=f"Nejdelší fronta {_label}")(_max_queue_in(_stage))
-    metric(f"{_stage}_utilization", unit="podíl",
-           label=f"Využití {_label}")(_utilization_of(_stage))
-
-
-def _is_per_food_key(key: str) -> bool:
-    """Patří klíč mezi metriky po jídlech (`food_3_utilization`, `salad_visits`)?"""
-    is_numbered_food = key.startswith("food_") and key[5:6].isdigit()
-
-    return is_numbered_food or key in {"salad_visits", "drink_visits"}
-
-
-@metric_group(owns=_is_per_food_key, aggregate=True)
-def _per_food(view):
-    network = view.config.service_network
-    metrics: dict[str, float] = {}
-    if not network:
-        return metrics
-
-    # Místa u pultů se rovnoměrně dělí mezi jídla.
-    food_count = len(network.food_names)
-    capacity = view.duration * view.scenario.line_places / food_count
-
-    for index in range(food_count):
-        members = [r for r in view.network_records if r.food_index == index]
-        busy = occupied_time(
-            ((r.food_start, r.food_end) for r in members), view.start, view.end)
-        metrics[f"food_{index + 1}_max_queue"] = maximum_queue(
-            (r.tray_end, r.food_start) for r in members)
-        metrics[f"food_{index + 1}_utilization"] = busy / capacity
-
-    metrics["salad_visits"] = sum(r.salad_start is not None for r in view.cohort)
-    metrics["drink_visits"] = sum(r.drink_start is not None for r in view.cohort)
-
-    return metrics
-
-
-def _kind_utilization(view: RunView, kind: str, count: int) -> float:
-    """Využití pokladen jednoho druhu (`regular` / `self`); bez nich NaN."""
-    intervals = ((r.checkout_start, r.departure)
-                 for r in view.served if r.checkout_kind == kind)
-    busy = occupied_time(intervals, view.start, view.end)
-
-    return busy / (count * view.duration) if count else math.nan
-
-
-@metric("regular_utilization", unit="podíl", label="Využití běžných pokladen")
-def _regular_utilization(view):
-    return _kind_utilization(view, "regular", view.scenario.cashiers)
-
-
-@metric("self_utilization", unit="podíl", label="Využití samoobsluhy")
-def _self_utilization(view):
-    return _kind_utilization(view, "self", view.scenario.self_checkouts)
-
-
-@metric("checkout_utilization", unit="podíl", label="Využití pokladen")
-def _checkout_utilization(view):
-    intervals = ((r.checkout_start, r.departure) for r in view.served)
-    busy = occupied_time(intervals, view.start, view.end)
-    checkouts = view.scenario.cashiers + view.scenario.self_checkouts
-
-    return busy / (checkouts * view.duration)
-
-
-def _is_per_checkout_key(key: str) -> bool:
-    """Patří klíč mezi využití jednotlivých pokladen (`util_cashier_1`)?"""
-    return key.startswith("util_")
-
-
-@metric_group(owns=_is_per_checkout_key)
-def _per_checkout(view):
-    ids = [f"cashier_{i + 1}" for i in range(view.scenario.cashiers)]
-    ids += [f"self_{i + 1}" for i in range(view.scenario.self_checkouts)]
-
-    utilization: dict[str, float] = {}
-    for checkout_id in ids:
-        intervals = ((r.checkout_start, r.departure)
-                     for r in view.served if r.checkout_id == checkout_id)
-        busy = occupied_time(intervals, view.start, view.end)
-        utilization[f"util_{checkout_id}"] = busy / view.duration
-
-    return utilization
-
-
-# === 4. Souhrn jednoho běhu a intervaly spolehlivosti ===
-
-def summarize_run(
-    records: list[CustomerRecord], config: SimulationConfig, scenario: Scenario,
-    observation_start: float | None = None,
-) -> dict[str, float]:
-    """Všechny zaregistrované metriky jednoho dne (pořadí = sloupce CSV)."""
-    # Čekání zahrnuje předotevírací frontu, využití má jmenovatel pouze v době
-    # dostupné obsluhy. Explicitní observation_start slouží také warm-up M/M/c.
-    cohort_start = observation_start
-    if cohort_start is None:
-        cohort_start = config.arrival_start
-    start = max(0.0, cohort_start)
-    end = config.horizon
-    duration = end - start
-    if duration <= 0:
-        raise ValueError("Pozorovací okno musí mít kladnou délku.")
-
-    view = RunView(records, config, scenario, cohort_start, start, end, duration)
-    metrics: dict[str, float] = {}
-    for entry in ENTRIES:
-        if isinstance(entry, MetricSpec):
-            metrics[entry.name] = entry.function(view)
-        else:
-            metrics.update(entry.function(view))
-
-    _check_consistency(metrics)
-
-    return metrics
-
-
-def _is_utilization(key: str) -> bool:
-    return "utilization" in key or key.startswith("util_")
-
-
-def _check_consistency(metrics: dict[str, float]) -> None:
-    """Jistič proti chybě v modelu: počty sedí a využití leží v <0; 1>."""
-    assert metrics["arrivals"] == metrics["served"] + metrics["balked"]
-    assert all(-1e-12 <= value <= 1 + 1e-12 for key, value in metrics.items()
-               if _is_utilization(key) and math.isfinite(value))
+def summary_columns(row: dict) -> list[str]:
+    """Metriky, které se shrnují přes opakování: pevné, počet vln a po jídlech."""
+    per_food = [key for key in row
+                if (key.startswith("food_") and key[5:6].isdigit())
+                or key in ("salad_visits", "drink_visits")]
+
+    return [*SUMMARY_METRICS, "active_waves", *per_food]
 
 
 def confidence_interval(

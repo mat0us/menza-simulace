@@ -2,8 +2,8 @@
 // Ověření událostí, prostorových překážek a projekce; export kresby pro vizuální QA.
 const fs=require('fs'),assert=require('assert'),vm=require('vm');
 // Stejné moduly jako ve stránce, sestavené `node viz/bundle.mjs` (viz/.build/lib.cjs).
-const {Space:M,Campus,Replay}=require('../viz/.build/lib.cjs');
-const html=fs.readFileSync(__dirname+'/../viz/dist/menza-3d.html','utf8');
+const {Space:M,Campus,Replay}=require('../.build/lib.cjs');
+const html=fs.readFileSync(__dirname+'/../dist/menza-3d.html','utf8');
 const data=await Replay.load(JSON.parse(html.match(/id="space-dataset">([\s\S]*?)<\/script>/)[1]));
 for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -54,7 +54,7 @@ for(const [key,s] of Object.entries(data.scenarios)){
   checked++;
  }
 }
-fs.mkdirSync(__dirname+'/../viz/qa',{recursive:true});
+fs.mkdirSync(__dirname+'/../qa',{recursive:true});
 for(const [theme,colors] of Object.entries(palettes))for(const width of [320,736])for(const mode of ['detail','whole','entrance']){
  const palette={...colors,font:14,fontFamily:'DejaVu Sans'},s=data.scenarios['mon_thu:2_staggered_1_t1'];
  const height=width===320?390:490,ctx=new SVGCanvas(),view={yaw:-22,pitch:48,zoom:1,whole:mode==='whole',entrance:mode==='entrance'};
@@ -67,7 +67,7 @@ for(const [theme,colors] of Object.entries(palettes))for(const width of [320,736
   checkLabels(r.labels,width,height);
   for(const l of r.labels){assert(l.x+l.width/2<=width-safe.right&&l.y-l.height/2>=safe.top,'Popisek mimo volnou část');
    assert(!(l.x-l.width/2<reserved[0].x1&&l.x+l.width/2>reserved[0].x0&&l.y-l.height/2<reserved[0].y1&&l.y+l.height/2>reserved[0].y0),'Popisek v rezervovaném obdélníku');}}
- fs.writeFileSync(`${__dirname}/../viz/qa/space-${theme}-${width}-${mode}.svg`,ctx.svg(width,height,palette.bg));
+ fs.writeFileSync(`${__dirname}/../qa/space-${theme}-${width}-${mode}.svg`,ctx.svg(width,height,palette.bg));
  for(const yaw of [-180,-90,0,90,180])for(const pitch of [20,89])checkLabels(M.draw(ctx,width,height,data,s,26,{...view,yaw,pitch},palette,cache,16).labels,width,height);
  for(const progress of [0,.5,1])checkLabels(M.draw(ctx,width,height,data,s,26,{...view,whole:!view.whole,transition:{from:view,progress}},palette,cache).labels,width,height);
 }
@@ -90,7 +90,7 @@ assert(data.architecture&&data.architecture.outline.length>=3,'Chybí architekto
   const cache={meshes:M.sceneGeometry(data,s,pal),paths:M.pathfinder(data,s)};
   const result=M.draw(ctx,width,height,data,s,24,view,pal,cache);
   assert(result.faces>300,`${mode}: příliš málo ploch`);checkLabels(result.labels,width,height);assert(result.labels.length>0,`${mode}: bez popisků`);
-  if(width===736&&theme==='light'){faces[mode]=result;fs.writeFileSync(`${__dirname}/../viz/qa/budova-${mode}-736-light.svg`,ctx.svg(width,height,pal.bg));}
+  if(width===736&&theme==='light'){faces[mode]=result;fs.writeFileSync(`${__dirname}/../qa/budova-${mode}-736-light.svg`,ctx.svg(width,height,pal.bg));}
   for(const yaw of [-180,-90,0,90,180])for(const pitch of [20,32,89])checkLabels(M.draw(ctx,width,height,data,s,26,{...view,yaw,pitch},pal,cache,16).labels,width,height);
   for(const progress of [0,.5,1])checkLabels(M.draw(ctx,width,height,data,s,26,{...view,shell:!view.shell,transition:{from:view,progress}},pal,cache).labels,width,height);
  }

@@ -1,0 +1,14 @@
+{
+  "name": "menza-viz",
+  "private": true,
+  "description": "Sestavení 3D vizualizace menzy (esbuild + TypeScript). Python build volá `node viz/bundle.mjs`; instalace: `cd viz && npm ci`.",
+  "type": "module",
+  "scripts": {
+    "bundle": "node bundle.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5",
+    "typescript": "5.8.3"
+  }
+}

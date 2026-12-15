@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def main():
-    source = json.loads((ROOT / "data/mendelu_x_floorplan.json").read_text())
+    source = json.loads((ROOT / "viz/data/mendelu_x_floorplan.json").read_text())
     shapes = source["shapes"]
     all_points = [point for shape in shapes for point in shape["vertices"]]
     lon0 = sum(p[0] for p in all_points) / len(all_points)

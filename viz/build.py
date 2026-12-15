@@ -1,7 +1,7 @@
 """Sestaví vizualizaci z datového kontraktu `vysledky/prubehy.json` (schéma verze 1).
 
 Spuštění z kořene projektu: python viz/build.py [--contract vysledky/prubehy.json]
-Vstup: kontrakt + geometrie budovy z `data/` + šablony ze `viz/src/`. Výstup (GENEROVANÉ, needitovat):
+Vstup: kontrakt + geometrie budovy z `viz/data/` + šablony ze `viz/src/`. Výstup (GENEROVANÉ, needitovat):
 `viz/dist/menza-3d.html` (fragment) a `viz/dist/menza-3d-preview.html` (samostatná offline stránka).
 Tento modul NEIMPORTUJE balíček `menza`; jediné spojení se simulací je soubor kontraktu.
 """
@@ -21,6 +21,7 @@ import numpy as np
 from surroundings import surroundings
 
 ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "viz/data"
 SRC = ROOT / "viz/src"
 DIST = ROOT / "viz/dist"
 BUILD = ROOT / "viz/.build"
@@ -34,7 +35,7 @@ WAIT_PART_COLUMNS = ["tray", "food", "salad", "drink", "checkout"]
 
 def local_frame():
     """Tvary z mapy a přepočet zeměpisných souřadnic na místní metry (osa podél delší hrany výdejní místnosti)."""
-    shapes = json.loads((ROOT / "data/mendelu_x_floorplan.json").read_text())["shapes"]
+    shapes = json.loads((DATA / "mendelu_x_floorplan.json").read_text())["shapes"]
     serving = np.asarray(next(s["vertices"] for s in shapes if s["type"] == "food_serving"))
     origin = serving.mean(axis=0)
     metric = np.array([math.cos(math.radians(origin[1])), 1.0]) * 111320
@@ -62,14 +63,14 @@ def ground_texture():
     """Letecké ortofoto přepočtené do místní soustavy scény jako podlaha terénu (nebo None, chybí-li podklad).
 
     Snímek je z WMS ČÚZK v CRS:84 (rovnoúhlé válcové zobrazení), místní soustava je s ním svázaná afinně,
-    takže stačí jediná afinní transformace (PIL). Původ, licence a atribuce jsou v `data/podklady/ortofoto_x.json`.
+    takže stačí jediná afinní transformace (PIL). Původ, licence a atribuce jsou v `viz/data/ortofoto_x.json`.
     """
-    meta_path = ROOT / "data/podklady/ortofoto_x.json"
+    meta_path = DATA / "ortofoto_x.json"
     if not meta_path.exists():
         return None
     from PIL import Image  # Pillow je závislost matplotlibu; zde se používá přímo (requirements.txt)
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
-    source = Image.open(ROOT / "data/podklady" / meta["file"]).convert("RGB")
+    source = Image.open(DATA / meta["file"]).convert("RGB")
     assert list(source.size) == meta["size_px"], "Rozměr ortofota neodpovídá metadatům"
     lon0, lat0, lon1, lat1 = meta["bbox_lonlat"]
     _, origin, metric, rotation = local_frame()
@@ -117,7 +118,7 @@ def architecture():
     base = simplify(base + [base[0]])[:-1]
     # Vstupní schodiště je celé venkovní. Mapový obvod patra ale zahrnuje jeho obdélník,
     # proto ho z obvodu vyřízneme: budova zůstane s předsíní a zdí jídelny (z = 4,7 m).
-    stairs = json.loads((ROOT / "data/mendelu_x_layout.json").read_text(encoding="utf-8"))["stairs"]
+    stairs = json.loads((DATA / "mendelu_x_layout.json").read_text(encoding="utf-8"))["stairs"]
     lobby = spatial_rooms()["entry_lobby"]
     sx0, sx1 = min(l["x0"] for l in stairs["landings"]), max(l["x1"] for l in stairs["landings"])
     lx0, lx1 = min(p[0] for p in lobby), max(p[0] for p in lobby)
@@ -186,8 +187,8 @@ def read_src(name: str) -> str:
 
 def run_bundler() -> None:
     """Spojí TypeScript a CSS z `viz/src` do `viz/.build` (esbuild přes `node viz/bundle.mjs`)."""
-    if not (ROOT / "node_modules/esbuild").exists():
-        sys.exit("Chybí závislosti vizualizace. Z kořene projektu spusť: npm ci")
+    if not (ROOT / "viz/node_modules/esbuild").exists():
+        sys.exit("Chybí závislosti vizualizace. Spusť jednou: (cd viz && npm ci)")
     result = subprocess.run(["node", str(ROOT / "viz/bundle.mjs")], cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
         sys.exit(f"Sestavení JS/CSS selhalo:\n{result.stdout}{result.stderr}")
@@ -237,7 +238,7 @@ def main() -> None:
     if ground:
         dataset["architecture"]["ground"] = ground
     dataset["architecture"]["surroundings"] = surroundings(local_frame()[1:], GROUND_RECT, dataset["architecture"]["outline"])
-    dataset["layout"] = json.loads((ROOT / "data/mendelu_x_layout.json").read_text(encoding="utf-8"))
+    dataset["layout"] = json.loads((DATA / "mendelu_x_layout.json").read_text(encoding="utf-8"))
     fragment = build_fragment(dataset)
     args.dist.mkdir(parents=True, exist_ok=True)
     (args.dist / "menza-3d.html").write_text(fragment, encoding="utf-8")

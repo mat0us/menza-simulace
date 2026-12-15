@@ -1,6 +1,6 @@
 """Okolí budovy X jako jednoduchý 3D model odvozený z otevřených dat ČÚZK.
 
-Vstupy jsou uložené v `data/podklady/` (stažení: `viz/tools/stahni_okoli.py`); sestavení se nepřipojuje k síti
+Vstupy jsou uložené ve `viz/data/` (stažení: `viz/tools/stahni_okoli.py`); sestavení se nepřipojuje k síti
 a neimportuje balíček `menza`.
 
 * budovy: půdorys ze ZABAGED, výška = medián platných hodnot DMP 1G − DMR 5G uvnitř půdorysu (kvádr, bez střech),
@@ -21,7 +21,7 @@ from PIL import Image, ImageDraw
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[1]
-PODKLADY = ROOT / "data/podklady"
+PODKLADY = ROOT / "viz/data"
 
 MIN_BUILDING_AREA = 20.0        # m², menší půdorysy (trafostanice, kiosky) se vynechají
 MIN_ROOF_HEIGHT = 2.5           # m, níže DMP 1G považujeme za terén

@@ -28,7 +28,7 @@ def versions_match() -> bool:
 class GoldenTests(unittest.TestCase):
     def check(self, replications: int, key: str) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            subprocess.run([sys.executable, "-m", "menza", "--replications", str(replications), "--output", directory],
+            subprocess.run([sys.executable, "-m", "menza", "run", "--replications", str(replications), "--output", directory],
                            cwd=ROOT, check=True, capture_output=True)
             for name, expected in GOLDEN[key].items():
                 actual = hashlib.sha256((Path(directory) / name).read_bytes()).hexdigest()

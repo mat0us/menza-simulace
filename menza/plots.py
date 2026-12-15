@@ -17,16 +17,13 @@ from pathlib import Path
 import numpy as np
 
 from .config import SimulationConfig
+from .outputs import WAIT_STAGES
 
 
 # === 1. Pomocné funkce ===
 
 _COLORS = {"staggered": "#167d9a", "simultaneous": "#c45b42"}
 _LABELS = {"staggered": "Rozložené konce výuky", "simultaneous": "Konce výuky naráz"}
-
-# Stupně čekání ve skládaném sloupcovém grafu: (klíč metriky, název v legendě).
-_WAIT_STAGES = [("tray", "Tácy"), ("food", "Jídlo"), ("salad", "Salát"),
-                ("drink", "Pití"), ("exit", "Výstup z linky"), ("checkout", "Pokladna")]
 
 
 def _rows(summaries: list[dict], family: str, pattern: str) -> list[dict]:
@@ -142,7 +139,7 @@ def _plot_trays(plt, summaries, config, output) -> None:
 
         # Sloupec se skládá ze složek čekání; úsečky patří k celkovému čekání.
         bottom = np.zeros(len(x))
-        for stage, label in _WAIT_STAGES:
+        for stage, label in WAIT_STAGES:
             values = np.array([r[f"mean_{stage}_wait_mean"] for r in subset])
             ax.bar(x, values, bottom=bottom, label=label, width=0.65)
             bottom += values

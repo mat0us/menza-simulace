@@ -1,12 +1,23 @@
 # Architektura projektu menza
 
-> **Stav: schváleno a implementováno** (11. 11. 2026). Dokument je zdroj pravdy o struktuře a rozhodnutích;
-> příkazy a recepty jsou jen v [PRACOVNI_POSTUP.md](PRACOVNI_POSTUP.md), významy parametrů v [PARAMETRY.md](PARAMETRY.md).
+Dokument je zdroj pravdy o struktuře a rozhodnutích; příkazy a recepty jsou jen
+v [PRACOVNI_POSTUP.md](PRACOVNI_POSTUP.md), významy parametrů v [PARAMETRY.md](PARAMETRY.md).
 
-Zásada: semestrální projekt jednoho studenta. Každé rozhodnutí níže má jednovětý důvod;
+Zásada: semestrální projekt jednoho studenta. Každé rozhodnutí má jednovětý důvod;
 abstrakce, která by se použila jen jednou, se nepřidává.
 
-## 1. Vrstvy a pravidla závislostí
+## 1. Dvě samostatné části
+
+| Část | Složky | Závislosti | Odevzdává se |
+|---|---|---|---|
+| **Simulace** | `menza/`, `tests/`, `data/`, `konfigurace.json`, `docs/`, `vysledky/` | Python: SimPy, NumPy, SciPy, matplotlib | ano (`python -m menza submission`) |
+| **Vizualizace** | `viz/` (kód, `viz/data/`, `viz/tests/`, npm) | Python + Node (esbuild, TypeScript) | ne |
+
+Jediné spojení je **soubor** `vysledky/prubehy.json` (kap. 4): simulace ho zapíše (`menza contract`),
+vizualizace ho čte (`viz/build.py`). Simulace o vizualizaci neví nic, vizualizace neimportuje `menza`
+(hlídá `viz/tests/test_build.py`). *Proč: simulaci lze odevzdat, spustit a otestovat bez složky `viz/`.*
+
+## 2. Vrstvy simulace
 
 ```mermaid
 flowchart LR
@@ -16,76 +27,54 @@ flowchart LR
   met --> exp[experiments]
   exp --> out[outputs / plots]
   exp --> con[contract]
-  con -. prubehy.json .-> viz[viz/build.py + JS]
+  con -. prubehy.json .-> viz[viz/]
 ```
 
-Šipka = „smí importovat zleva doprava“, nikdy zpět. Plná čára je import v Pythonu, čárkovaná je
-**jediný** přechod mezi simulací a vizualizací: soubor, ne import.
+Šipka = „smí importovat zleva doprava“, nikdy zpět.
 
-| Modul | Smí importovat | Nesmí znát |
+| Modul | Obsah | Smí importovat |
 |---|---|---|
-| `distributions` | — | cokoli dalšího |
-| `config` | `distributions` | model, soubory kromě JSON konfigurace |
-| `inputs` | `config`, `distributions` | SimPy, model |
-| `model` | `config`, `inputs` (jen datový typ `CustomerInput`) | grafy, soubory, metriky |
-| `metrics` | `config`, `model` (jen datový typ `CustomerRecord`) | grafy, soubory |
-| `experiments` | `config`, `inputs`, `metrics`, `model` | grafy, soubory |
-| `outputs`, `plots` | `config` (výsledky jako obyčejné `dict`) | model, SimPy |
-| `validation` (M/M/c) | `config`, `inputs`, `metrics`, `model`, `outputs` | grafy |
-| `data_import` | `config` | model, SimPy |
-| `contract` | `config`, `inputs`, `metrics`, `model`, `outputs` | šablony, HTML |
-| `__main__` | vše | — |
-| `viz/` (Python i JS) | **nic z `menza`** | model, metriky, konfigurace |
+| `distributions` | `Distribution`: druhy rozdělení, kontrola, losování | — |
+| `config` | dataclassy konfigurace, `Scenario`, načtení JSON, kontrola, přepisy | `distributions` |
+| `inputs` | `generate_inputs`: kdo přijde, kdy a jak dlouho ho co zdrží | `config`, `distributions` |
+| `model` | SimPy model: L-lišta, tácy, pulty, pokladny, odmítání; `CustomerRecord` | `config`, `inputs` |
+| `metrics` | `summarize_run` (metriky jednoho dne), intervaly spolehlivosti | `config`, `model` |
+| `experiments` | rodiny scénářů, běh opakování, souhrny, párová porovnání | `config`, `inputs`, `metrics`, `model` |
+| `outputs`, `plots` | CSV/JSON, `VYSLEDKY.md`, grafy (matplotlib) | `config`; `plots` i `outputs` |
+| `validation` | ověření modelu pokladen proti M/M/c (Erlang C) | `config`, `inputs`, `metrics`, `model`, `outputs` |
+| `data_import` | naměřené doby obsluhy (CSV) → kalibrovaná konfigurace | `config` |
+| `contract` | průběhy strávníků pro vizualizaci (`prubehy.json`) | `config`, `inputs`, `metrics`, `model`, `outputs` |
+| `__main__` | příkazy `python -m menza …` | vše |
 
-Pravidlo vynucuje `tests/test_layers.py` (`ast` projde importy a porovná s tabulkou; nový modul se musí do tabulky zapsat).
-*Proč: pravidlo, které nikdo nehlídá, se po třech úpravách poruší.*
+Model nezná grafy ani soubory; výsledky mezi vrstvami jsou obyčejná data (`dict`, dataclassy).
+Pravidlo vynucuje `tests/test_layers.py`. *Proč: pravidlo, které nikdo nehlídá, se po třech úpravách poruší.*
 
-## 2. Struktura
+## 3. Struktura
 
 ```
 projekt/
-├─ menza/               # balíček simulace; python -m menza <příkaz>
-│  ├─ __main__.py       # argparse + příkazy (run, quick, validate, contract, viz, build, test, check, golden, import-data, write-config)
-│  ├─ config.py         # dataclassy, Scenario, ScenarioSpec, načtení/validace JSON, přepisy konfigurace
-│  ├─ distributions.py  # Distribution + registr rozdělení
-│  ├─ inputs.py         # generate_inputs (příchody, doby obsluhy)
-│  ├─ model.py          # CanteenModel, CheckoutPool, CustomerRecord
-│  ├─ metrics.py        # registr metrik, intervaly spolehlivosti
-│  ├─ experiments.py    # registr stavitelů scénářů, běh, agregace, párová porovnání
-│  ├─ outputs.py        # CSV/JSON, VYSLEDKY.md, hash zdrojů
-│  ├─ plots.py          # matplotlib
-│  ├─ validation.py     # M/M/c vs. teorie
-│  ├─ contract.py       # simulace -> vysledky/prubehy.json
-│  └─ data_import.py    # CSV s měřením -> kalibrovaná konfigurace
-├─ viz/
-│  ├─ build.py          # prubehy.json + geometrie z data/ + šablony -> dist/
-│  ├─ surroundings.py   # okolní budovy z dat ČÚZK (data/podklady/okoli_x*) a stromy z ručních anotací (stromy_x.json)
-│  ├─ src/              # TypeScript (main.ts, app/, scene/, replay.ts), styles/, HTML šablony
-│  ├─ bundle.mjs        # esbuild: src -> .build/ (app.js, app.css, lib.cjs)
-│  ├─ dist/             # GENEROVANÉ
-│  └─ tools/            # volitelné QA, příprava půdorysu a stažení dat okolí, mimo build
-├─ data/                # vstupní data a podklady (+ README s původem)
-├─ vysledky/            # GENEROVANÉ (+ prubehy.json)
-├─ tests/               # test_*.py, test_spatial*.cjs, golden/golden.json
-├─ docs/                # ARCHITEKTURA, PRACOVNI_POSTUP, PARAMETRY, DOKUMENTACE, historie/
-├─ configs/             # vznikne až prvním `import-data` (kalibrovaná konfigurace)
-├─ konfigurace.json, AGENTS.md, README.md, requirements*.txt
+├─ menza/               # balíček simulace (moduly viz kap. 2)
+├─ tests/               # testy simulace, golden/golden.json
+├─ data/                # vstupy simulace: populace MENDELU, šablony měření, podklady o výdejně (+ README)
+├─ docs/                # ARCHITEKTURA, PRACOVNI_POSTUP, PARAMETRY, DOKUMENTACE, STYL_KODU, historie/
+├─ vysledky/            # GENEROVANÉ výstupy simulace (+ prubehy.json pro vizualizaci)
+├─ konfigurace.json     # jediný vstup parametrů
+├─ viz/                 # SAMOSTATNÁ vizualizace (není součástí odevzdání simulace)
+│  ├─ build.py          # prubehy.json + viz/data + šablony -> viz/dist/
+│  ├─ check.py          # testy vizualizace a golden HTML
+│  ├─ surroundings.py   # okolní budovy a stromy z dat ČÚZK
+│  ├─ data/             # půdorys, rozmístění pultů, ortofoto, výškopis, stromy
+│  ├─ src/              # TypeScript, CSS, HTML šablony
+│  ├─ tests/            # Python a JS testy, golden.json (hashe HTML)
+│  ├─ tools/            # volitelné QA a jednorázová stažení podkladů
+│  ├─ dist/             # GENEROVANÉ HTML
+│  └─ package.json      # esbuild + typescript (`cd viz && npm ci`)
+└─ README.md, AGENTS.md, requirements*.txt, vercel.json (nasazení viz/dist)
 ```
 
-Odchylky od výchozího návrhu a proč:
+## 4. Datový kontrakt simulace → vizualizace
 
-- **Bez `cli.py`** — `python -m menza` stejně potřebuje `__main__.py`; dva soubory by dělaly totéž.
-- **Přibyl `contract.py`** — kdo kontrakt *vyrábí*, musí znát model; proto leží na straně simulace a `viz/` nezná `menza` vůbec.
-- **`viz/build.py` místo `export.py`** — geometrie budovy s modelem nesouvisí, jen čte `data/*.json`; patří k vizualizaci.
-- **Bez předem vytvořené `configs/`** — složka s jedním souborem je zbytečná; vznikne prvním importem dat.
-- **`inputs.py` samostatně** (~90 řádků) — je to čisté rozhraní „konfigurace + seed → zákazníci“.
-- **`outputs.py` zahrnuje i report** — zpráva je jen formátování shrnutí; matplotlib zůstává zvlášť, ať se neimportuje zbytečně.
-- **Přibyl `data_import.py`** — jediné místo, kde se čtou CSV s měřením; model je nikdy nečte.
-
-## 3. Datový kontrakt simulace → vizualizace
-
-Soubor `vysledky/prubehy.json`, produkuje `menza/contract.py` (`build_contract`), čte `viz/build.py`.
-Před refaktorem kontrakt existoval jen implicitně (pozice v polích, bez verze).
+Soubor `vysledky/prubehy.json`, vyrábí `menza/contract.py` (`build_contract`), čte `viz/build.py`.
 
 ```jsonc
 {
@@ -93,9 +82,7 @@ Před refaktorem kontrakt existoval jen implicitně (pozice v polích, bez verze
   "data_status": "…",
   "provenance": { "code_sha256": "…", "config_sha256": "…", "seed": 20261110 },
   "meta": { "opening_hours": {…}, "default_day": "mon_thu", "food_names": […], "line_places": 5,
-            "balk_limit": 80, "tray_options": […], "default_trays": 1, "salad_places": 1, "drink_places": 1,
-            "seed": …, "peak_horizon": …, "arrival_start": …, "demand_note": "…", "population_source": "…",
-            "population_studies": …, "hours_source": "…", "hours_checked": "…", "network_note": "…" },
+            "balk_limit": 80, "tray_options": […], "default_trays": 1, "salad_places": 1, "drink_places": 1, … },
   "time_unit": "centiminute",                 // celé číslo, zaokrouhleno dolů; chybějící událost = null
   "upstream_columns": ["arrival","line_start","line_end","food_index","tray_end","food_start","food_end",
                        "salad_start","salad_end","drink_start","drink_end","tray_id"],
@@ -109,124 +96,83 @@ Před refaktorem kontrakt existoval jen implicitně (pozice v polích, bez verze
 }
 ```
 
-- Sloupce jsou **pojmenované** a součástí kontraktu; kompaktnost (sdílené `upstreams`, centiminuty) se zachovává.
-- Geometrie budovy a okolí **není** součástí kontraktu; `viz/build.py` ji doplní z `data/`.
-- `viz/build.py` kontrakt přijme jen s `schema_version == 1` a s přesně těmi sloupci, které očekává přehrávač
-  (`viz/src/replay.ts`); převod na pozice sloupců dělá `build.py`, takže `scene/space.ts` a UI zůstaly beze změny.
+- Sloupce jsou pojmenované; `viz/build.py` přijme jen `schema_version == 1` a přesně tyto sloupce.
   Změna sloupců = zvýšit `SCHEMA_VERSION` a upravit `build.py`, `replay.ts` a `types.ts` společně.
-- Gzip + base64 obal pro offline HTML je věc `build.py`, ne kontraktu.
-- Ověření: `check_contract` (ručně psaná kontrola klíčů, typů, odkazů a bilance, **bez** nové závislosti `jsonschema`),
-  `tests/test_contract.py` a JS testy nad vygenerovaným HTML.
+- Geometrie budovy a okolí není součástí kontraktu; doplní ji `viz/build.py` z `viz/data/`.
+- Ověření: `check_contract` (struktura), hash obsahu v `tests/golden/golden.json` (simulace)
+  a hashe HTML ve `viz/tests/golden.json` (vizualizace).
 
-*Proč pojmenované sloupce: přidání sloupce pak nerozbije čtenáře a číslo verze řekne, kdy upravit JS.*
+*Proč pojmenované sloupce: přidání sloupce nerozbije čtenáře a číslo verze řekne, kdy upravit JS.*
 
-## 4. Rozšiřovací body (kolik míst se mění)
+## 5. Rozšiřování
 
-| Přidávám | Kde | Míst dnes → nyní |
-|---|---|---|
-| **Scénář** | záznam `custom_scenarios` v `konfigurace.json`, nebo jedna funkce `@scenario_builder` v `experiments.py` | 3–5 → 1 |
-| **Rozdělení** | jedna funkce `@distribution(...)` v `distributions.py` | 3 → 1 |
-| **Metrika** | jedna funkce `@metric(...)` v `metrics.py` | 4 → 1 |
-| **Reálná data (doby obsluhy)** | CSV v `data/` → `menza import-data`; kód se nemění | nešlo → 0 míst v jádru |
-| **Pohled ve vizualizaci** | šablona v `viz/src/` + řádky v `viz/build.py` | 2 → 2 |
-| **Uzel obsluhy** | recept, ne framework (kap. 7) | 5 míst, zdokumentováno |
+| Přidávám | Kde |
+|---|---|
+| **Scénář** | záznam `custom_scenarios` v `konfigurace.json` (bez kódu), nebo funkce v `experiments.py` přidaná do `FAMILIES` |
+| **Rozdělení** | větev v `Distribution.validate` a `Distribution.sample` (`distributions.py`) |
+| **Metrika** | klíč v jedné z funkcí `_..._metrics` v `metrics.py`; do souhrnu/párů přes `SUMMARY_METRICS`, `PAIRED_METRICS` |
+| **Reálná data (doby obsluhy)** | CSV v `data/` → `menza import-data`; kód se nemění |
+| **Uzel obsluhy** | recept v [PRACOVNI_POSTUP.md](PRACOVNI_POSTUP.md) (vědomě bez frameworku, kap. 7) |
 
-Mechanismy (obyčejné slovníky a seznamy, žádný plugin systém):
-
-1. **Rodiny scénářů.** `experiments.py` drží seznam `SCENARIO_BUILDERS`; funkce vrací `Scenario` včetně pole `compare = (A, B)`
-   pro párové porovnání (dříve v `paired_comparisons`). Pořadí registrace zachovává pořadí řádků ve výstupech.
-   Scénáře lze zadat i jako data (`ScenarioSpec`: `changes`, `config_overrides`, `compare_to`); `config_overrides` se slučují
-   do konfigurace (`apply_overrides`) a znovu validují, takže např. 5 vln nevyžaduje kód.
-2. **Registr metrik.** Funkce `(RunView) -> float`; pořadí registrace = pořadí sloupců `opakovani.csv`. Starší pořadí souhrnu
-   a párových porovnání je pevně v `SUMMARY_ORDER` a `PAIRED_ORDER` (bitová shoda), nové metriky se připojují na konec.
-   Dynamické klíče (jídla, jednotlivé pokladny) řeší `@metric_group`. Jednotka a popisek žijí v registru; graf a report je zatím
-   přebírají jen v kontraktu, ne ve všech textech.
-3. **Registr rozdělení.** Funkce `sample(parametry, rng, size)` + kontrola parametrů + horní mez; formát JSON (`kind`, `parameters`) se nemění.
+Scénáře jako data (`ScenarioSpec`: `changes`, `config_overrides`, `compare_to`): `config_overrides` se slučují
+do konfigurace (`apply_overrides`) a znovu validují, takže např. 5 vln nevyžaduje kód (`tests/test_extension.py`).
 
 ### Reálná data bez zásahu do jádra
 
-Model nikdy nečte CSV. `menza import-data` načte `data/obsluha*.csv`, zvaliduje je (hlavička, typ zdroje, rozsah, duplicity)
-a zapíše kalibrovanou konfiguraci; typy s ≥ 20 pozorováními se stanou `Distribution("empirical", …)` a každý parametr nese původ:
+Model nikdy nečte CSV. `menza import-data` načte `data/obsluha*.csv`, zvaliduje je a zapíše kalibrovanou
+konfiguraci; typy s ≥ 20 pozorováními se stanou `Distribution("empirical", …)` a každý parametr nese původ:
 
 ```jsonc
 "provenance": { "payment_time": { "status": "measured", "source": "data/obsluha.csv", "n": 27 },
                 "line_time":    { "status": "illustrative", "note": "žádná data" } }
 ```
 
-`data_status` import nastaví na „ČÁSTEČNĚ NAMĚŘENO …“ (poptávka zůstává odhad) a `SimulationConfig.validate()` odmítne
-`data_status` začínající „NAMĚŘEN…“, pokud nejsou naměřené všechny doby obsluhy. `VYSLEDKY.md` začíná výpisem původu parametrů.
-*Proč: pravidlo „ilustrační data nikdy neprezentuj jako naměřená“ je tak vlastnost kódu, ne poznámka v textu.*
+`SimulationConfig.validate()` odmítne `data_status` začínající „NAMĚŘEN…“, pokud nejsou naměřené všechny doby obsluhy.
+*Proč: pravidlo „ilustrační data nikdy neprezentuj jako naměřená“ je vlastnost kódu, ne poznámka v textu.*
+Rozvrh, příchody a fronty se zatím neimportují (mapování na poptávkový model je rozhodnutí o metodice).
 
-**Rozsah:** importují se jen doby obsluhy. Rozvrh, příchody a fronty (`data/rozvrh_*`, `prichody_*`, `fronty_*`) zůstávají zatím ruční;
-jejich mapování na poptávkový model (`population_demand` vs. přímé `waves.mean_size`) je rozhodnutí o metodice, ne o architektuře.
+## 6. Reprodukovatelnost a golden regrese
 
-### Ukázka rozšíření (důkaz)
+- Pravidlo seedů: opakování `i` používá `seed + i`; každá náhodná veličina má vlastní proud `random_stream(seed, …)`,
+  takže jiný počet pokladen ani odmítnutí neposune ostatní losování (společná náhodná čísla).
+- `tests/golden/golden.json`: SHA-256 `souhrn.csv`, `opakovani.csv`, `parova_porovnani.csv`, `priklad_stravnici.csv`,
+  `VYSLEDKY.md` pro 2 i 30 opakování a obsahu kontraktu (bez hashe kódu). Mimo golden: `scenare.json`,
+  `reprodukovatelnost.json` (hash zdrojů), `konfigurace_behu.json`, grafy (závisí na verzi matplotlibu).
+- `viz/tests/golden.json`: SHA-256 obou HTML sestavených z `vysledky/prubehy.json`.
+- Bitová shoda platí jen pro verze z `requirements-lock.txt`; při jiných verzích se golden testy přeskočí.
 
-`tests/test_extension.py` bez úpravy jediného souboru jádra přidává (a po sobě uklízí) nové rozdělení (`triangular`), novou metriku
-(`served_per_cashier`) a scénář „výuka do 5 vln“ jako data. Skutečný zásah by byl: scénář = **1 soubor** (`konfigurace.json`, jeden záznam),
-metrika = **1 soubor** (`menza/metrics.py`, jedna funkce), rozdělení = **1 soubor** (`menza/distributions.py`). Ukázkové záznamy
-nejsou v `konfigurace.json` záměrně: změnily by dodané výsledky.
-
-## 5. Reprodukovatelnost a golden regrese
-
-- Pravidlo seedů (`seed + replication`, oddělené proudy `random_stream`) se nezměnilo; generátory a model se přesunuly doslova.
-- Golden: `souhrn.csv`, `opakovani.csv`, `parova_porovnani.csv`, `priklad_stravnici.csv`, `VYSLEDKY.md` pro 2 i 30 opakování a HTML vizualizace
-  (`menza-3d.html`, `menza-3d-preview.html`) v `tests/golden/golden.json`, spolu s verzemi knihoven. Mimo golden: `scenare.json` (přibyla pole
-  `compare`, `config_overrides`), `reprodukovatelnost.json` (hash zdrojů se změnil z podstaty), `konfigurace_behu.json` (přibyla pole), grafy
-  (závisí na verzi matplotlibu).
-- Bitová shoda platí **jen pro verze z `requirements-lock.txt`**; při jiných verzích se golden testy přeskočí s upozorněním.
-- `menza check` ověří 2 i 30 opakování; `menza golden` hashe přepíše po záměrné změně.
-- `code_sha256` se počítá přes všechny `menza/*.py` (seřazené názvy + obsah).
-
-## 6. Rozhodnutí a důvody
+## 7. Rozhodnutí a důvody
 
 | Rozhodnutí | Proč (jedna věta) |
 |---|---|
-| Jediný vstup `python -m menza <příkaz>`, žádný Makefile | Jeden jazyk, funguje i na Windows, volá správný Python a podpříkazy jdou testovat; Makefile by přidal druhý nástroj. |
-| `build` = `run` + `validate` + `viz`; `check` = všechny testy | Odevzdání potřebuje oboje, ale testy trvají a nemají být součástí každého buildu. |
-| Staré přepínače (`--config`, `--output`, `--replications`, `--validate`) fungují | Dokumentace a návyky se nerozbijí. |
-| Registry jsou seznam/slovník + dekorátor | Pro jednoho studenta je to čitelnější než plugin systém. |
-| Scénář = data (`custom_scenarios`) včetně přepisů konfigurace | Nový experiment (např. 5 vln) tak nevyžaduje kód a projde stejnou validací. |
-| `Scenario.compare` místo pravidel v `paired_comparisons` | Pravidlo porovnání leží u scénáře, který ho zavádí, ne na třetím místě. |
+| Jediný vstup `python -m menza <příkaz>`, žádný Makefile | Jeden jazyk, funguje i na Windows a volá správný Python. |
+| Vizualizace je samostatná složka s vlastními testy a golden | Simulaci jde odevzdat a ověřit bez Node a bez 3D podkladů. |
+| Metriky v jedné funkci místo registru s dekorátory | Pořadí sloupců CSV je vidět přímo v kódu; registr přidával nepřímost bez užitku. |
+| Rozdělení a rodiny scénářů jako obyčejné `if` a seznam funkcí | Pět druhů a devět rodin se čte snáz přímo než přes registr. |
+| Scénář = data (`custom_scenarios`) včetně přepisů konfigurace | Nový experiment nevyžaduje kód a projde stejnou validací. |
+| `Scenario.compare` | Pravidlo porovnání leží u scénáře, který ho zavádí. |
 | Kontrakt = pojmenované sloupce + `schema_version` | Odstraní implicitní závislost na pozicích a dá se otestovat. |
-| `viz/` nikdy neimportuje `menza` | Jinak by změna modelu rozbíjela šablony bez varování. |
-| Styly offline stránky uložené v `viz/src/base-styles.html` | Dříve se brala z pluginu mimo projekt (nepřenosné); build teď nepotřebuje nic mimo repozitář. |
-| Identifikátory, JSON klíče a sloupce **anglicky**; komentáře, dokumenty a názvy výstupních souborů **česky** | Kód už byl z ~95 % anglicky; přejmenování výstupů by rozbilo odkazy ve zprávě bez přínosu. |
-| Golden regrese přes SHA-256 | Rychlé, malé a snadno uložitelné; při neshodě se teprve porovná obsah. |
-| Historické prompty a plány v `docs/historie/` | Nejsou zdrojem pravdy, ale dokumentují postup práce s AI. |
+| Identifikátory, JSON klíče a sloupce anglicky; komentáře, dokumenty a názvy výstupů česky | Kód byl z většiny anglicky; přejmenování výstupů by rozbilo odkazy ve zprávě. |
+| Golden regrese přes SHA-256 | Rychlé a malé; při neshodě se teprve porovná obsah. |
 
-## 7. Co se vědomě NEDĚLÁ
+## 8. Co se vědomě NEDĚLÁ
 
-- **Obecný graf/pipeline obslužných uzlů.** Model má dvě cesty (`customer` pro M/M/c a `network_customer`) a `CustomerInput`/`CustomerRecord`
-  mají pevná pole, která tvoří sloupce CSV a vstup vizualizace; zobecnění by změnilo spotřebu RNG a výstupy. Nový uzel je **recept**
-  ([PRACOVNI_POSTUP.md](PRACOVNI_POSTUP.md)). Obecnější se to udělá, až bude druhý skutečný uzel.
-- Grafy a oddíly zprávy zůstávají psané pro dosavadní rodiny scénářů; nová rodina se objeví v CSV a úplné tabulce, ne v grafech.
-- Žádný plugin systém, DI kontejner, `pydantic`/`jsonschema`, ORM, bundler pro JS, CI, `pyproject.toml`.
-- Žádné paralelní běhy (30 opakování ≈ 45 s).
-- Žádná změna chování modelu ani čísel; jakákoli odchylka v golden je chyba refaktoru.
-- Žádné přejmenování výstupních souborů.
-- Import rozvrhu, příchodů a front (viz kap. 4).
+- **Obecný graf obslužných uzlů.** Model má dvě cesty (`network_customer` a `simple_customer` pro M/M/c);
+  pevná pole `CustomerInput`/`CustomerRecord` tvoří sloupce CSV a vstup vizualizace. Nový uzel je recept.
+- Grafy a oddíly zprávy znají jen dosavadní rodiny scénářů; nová rodina se objeví v CSV a úplné tabulce.
+- Žádný plugin systém, `pydantic`/`jsonschema`, CI, `pyproject.toml`, paralelní běhy (30 opakování ≈ 45 s).
+- Žádná změna chování modelu ani čísel při úpravách kódu; jakákoli odchylka v golden je chyba.
+- Import rozvrhu, příchodů a front (kap. 5).
 
-## 8. Dokumentace bez duplicit
+## 9. Dokumentace bez duplicit
 
-| Fakt | Jediné místo | Ostatní |
-|---|---|---|
-| Příkazy, recepty, kontrolní seznam | `PRACOVNI_POSTUP.md` | `README.md`, `AGENTS.md` odkazují |
-| Struktura, vrstvy, kontrakt, rozhodnutí | `ARCHITEKTURA.md` | `README.md` má jen mapu dokumentů |
-| Význam parametrů a sloupců výstupů | `PARAMETRY.md` + `konfigurace.json` | |
-| Výsledná čísla | `vysledky/VYSLEDKY.md`, `OVERENI.md` (generované) | `DOKUMENTACE.md` je neopisuje, jen odkazuje na scénáře |
-| 3D vizualizace | `viz/README.md` | |
-| Původ a formát dat | `data/README.md` | `PRACOVNI_POSTUP.md` (recept) odkazuje |
-| Původní zadání a plány | `docs/historie/` | označeno jako neplatný zdroj pravdy |
-
-## 9. Provedený refaktor a jeho ověření
-
-Kroky: (a) balíček `menza/` doslovným přesunem → (b) registry rozdělení a metrik → (c) rodiny scénářů a `config_overrides` →
-(d) kontrakt a `viz/build.py` → (e) příkazy, `import-data`, provenance → (f) úklid dokumentace a mrtvého kódu.
-
-Ověřeno po každém kroku: Python testy, golden 2 opakování; po krocích (a), (c) a na konci i golden 30 opakování. Výsledek:
-CSV a `VYSLEDKY.md` bitově shodné s původním `projekt_menza.py`, obě HTML vizualizace bajt po bajtu shodné s původním exportérem
-a `menza golden` přegenerovaný z nového kódu dává tytéž hashe jako uložené z původního.
-
-Vědomě změněno: `scenare.json`, `reprodukovatelnost.json`, `konfigurace_behu.json` (nová pole / hash). Vyřazeno: 2D varianta vizualizace
-(`menza.html`, šablony, `test_replay.cjs`) — archiv v `docs/historie/archiv-viz/`.
+| Fakt | Jediné místo |
+|---|---|
+| Příkazy, recepty, kontrolní seznam | `PRACOVNI_POSTUP.md` |
+| Struktura, vrstvy, kontrakt, rozhodnutí | `ARCHITEKTURA.md` |
+| Význam parametrů a sloupců výstupů | `PARAMETRY.md` + `konfigurace.json` |
+| Výsledná čísla | `vysledky/VYSLEDKY.md`, `OVERENI.md` (generované) |
+| Text zprávy | `DOKUMENTACE.md` (čísla neopisuje) |
+| 3D vizualizace | `viz/README.md` |
+| Původ a formát dat | `data/README.md` |
+| Původní zadání a plány | `docs/historie/` (není zdroj pravdy) |

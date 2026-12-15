@@ -1,6 +1,7 @@
 # Styl kódu
 
 Cíl: kód se čte shora dolů jako text. Pravidla platí pro `menza/`; vzorem jsou `config.py` a `model.py`.
+Testy (`tests/`) mají hustší zápis s řádky do ~120 znaků.
 Přepis stylu **nikdy nemění chování**: stejná konfigurace dá bitově stejná CSV (`-m menza check`).
 
 ## Pravidla

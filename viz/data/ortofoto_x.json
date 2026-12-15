@@ -23,6 +23,6 @@
   "attribution": "Ortofoto © ČÚZK (Ortofoto České republiky)",
   "bytes": 162310,
   "sha256": "b87be2f35e96cb4f4feb4392ae732f7a8405ee83dade27f48c3f8872c26bad86",
-  "note": "Georeference ověřena překrytím mapového obrysu budovy X (data/mendelu_x_floorplan.json) přes střechu na snímku; odchylka je v rámci šířky čáry (~0,5 m). Snímek je pohled shora (ortofoto), nikoli satelitní snímek; slouží pouze jako ilustrační podklad terénu.",
+  "note": "Georeference ověřena překrytím mapového obrysu budovy X (viz/data/mendelu_x_floorplan.json) přes střechu na snímku; odchylka je v rámci šířky čáry (~0,5 m). Snímek je pohled shora (ortofoto), nikoli satelitní snímek; slouží pouze jako ilustrační podklad terénu.",
   "licence_short": "CC BY 4.0"
 }

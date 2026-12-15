@@ -12,10 +12,10 @@ provedení ani aktuální provozní měření.
 | [Gastrotechnologie – Technická zpráva 001](https://zakazky.mendelu.cz/document_58852/8e342c23716b1d6f948061c02ae358da-a1i_priloha-c-6-gastrotechnologie-technicka-zprava-pdf) | 04/2022, popis jednotlivých výdejních úseků | [PDF](podklady/gastrotechnologie-technicka-zprava-001.pdf) |
 | [Stavební projektová dokumentace – archiv](https://zakazky.mendelu.cz/document_58854/d2411e30c7ddeaf508d10ad1c6be6e62-a1i_priloha-c-8-projektova-dokumentace-zip) | MENHIR projekt, výkres 201, 08/2022: nový stav 2NP | [Půdorys 2NP](podklady/pudorys-2np-novy-stav-201.pdf) |
 | [Zakázka P23V00000158](https://zakazky.mendelu.cz/contract_display_6352.html) | Vyhlášena 2023, smlouva 30. 4. 2024; uvedené plnění ukončeno v roce 2024 | Odkazy a kontrolní součty v `podklady/zdroje.json` |
-| [Mapa MENDELU](https://mm.mendelu.cz/mapwidget?selectedBuilding=465899&selectedFloor=479934&selectedPlace=479958) | Obrysy výdejny a jídelny, bez provozních dat | `mendelu_x_floorplan.json` |
-| [Ortofoto České republiky – ČÚZK](https://geoportal.cuzk.cz/) (WMS) | Letecký snímek okolí budovy X, staženo 11. 11. 2026; podklad terénu ve 3D scéně. Ortofoto © ČÚZK, produkt pod CC BY 4.0 (podmínky samotné služby WMS jsou nejednoznačné – před veřejným šířením ověřit) | [JPG](podklady/ortofoto_x.jpg) · [popis a kontrolní součet](podklady/ortofoto_x.json) |
-| Ruční anotace stromů na ortofotu (autor projektu, 3. 12. 2026) | Polohy a rozměry 15 korun stromů v pixelech `ortofoto_x.jpg`; určují stromy ve 3D scéně. Nejde o měření ani automatickou detekci. | [stromy_x.json](podklady/stromy_x.json) |
-| [ZABAGED, DMR 5G, DMP 1G, DMP z korelace – ČÚZK](https://ags.cuzk.gov.cz/arcgis2/rest/services) (ArcGIS REST) | Půdorysy okolních budov, výškopis terénu a povrchu v okolí X, staženo 11. 11. 2026; z nich je odvozen 3D model okolních budov a stromů. ZABAGED, DMR 5G a DMP 1G jsou podle ČÚZK od 1. 7. 2023 otevřená data CC BY 4.0, u DMP z korelace a u samotných služeb licenci před veřejným šířením ověřit | [rastry (NPZ)](podklady/okoli_x.npz) · [půdorysy](podklady/okoli_x_zabaged.json) · [popis, dotazy, kontrolní součty](podklady/okoli_x.json) |
+| [Mapa MENDELU](https://mm.mendelu.cz/mapwidget?selectedBuilding=465899&selectedFloor=479934&selectedPlace=479958) | Obrysy výdejny a jídelny, bez provozních dat | `viz/data/mendelu_x_floorplan.json` (vizualizace) |
+| [Ortofoto České republiky – ČÚZK](https://geoportal.cuzk.cz/) (WMS) | Letecký snímek okolí budovy X, staženo 11. 11. 2026; podklad terénu ve 3D scéně. Ortofoto © ČÚZK, produkt pod CC BY 4.0 (podmínky samotné služby WMS jsou nejednoznačné – před veřejným šířením ověřit) | `viz/data/ortofoto_x.jpg`, popis a kontrolní součet `ortofoto_x.json` (vizualizace) |
+| Ruční anotace stromů na ortofotu (autor projektu, 3. 12. 2026) | Polohy a rozměry 15 korun stromů v pixelech `ortofoto_x.jpg`; určují stromy ve 3D scéně. Nejde o měření ani automatickou detekci. | `viz/data/stromy_x.json` (vizualizace) |
+| [ZABAGED, DMR 5G, DMP 1G, DMP z korelace – ČÚZK](https://ags.cuzk.gov.cz/arcgis2/rest/services) (ArcGIS REST) | Půdorysy okolních budov, výškopis terénu a povrchu v okolí X, staženo 11. 11. 2026; z nich je odvozen 3D model okolních budov a stromů. ZABAGED, DMR 5G a DMP 1G jsou podle ČÚZK od 1. 7. 2023 otevřená data CC BY 4.0, u DMP z korelace a u samotných služeb licenci před veřejným šířením ověřit | `viz/data/`: rastry `okoli_x.npz`, půdorysy `okoli_x_zabaged.json`, popis a kontrolní součty `okoli_x.json` (vizualizace) |
 
 ## Co z podkladů plyne
 
@@ -52,7 +52,7 @@ intenzity pozadí od 13:00 do zavření jsou předpoklady modelu.
   a původní základní varianta se třemi pokladnami zůstávají ilustrační experiment.
 - Výdej, pokladny a návaznost na jídelnu jsou rozmístěny podle výkresu. Souřadnice
   jsou přibližně zarovnány na mapu, nikoli geodeticky zaměřeny. Půdorysy zařízení
-  a modelové pěší pozice jsou v `mendelu_x_layout.json`.
+  a modelové pěší pozice jsou ve `viz/data/mendelu_x_layout.json`.
 - Pohyb ve scéně obchází pulty, ale jeho rychlost ani délka nezvyšují čekání
   v SimPy. Jde o přehrávání událostí. Chybí vzájemné kolize osob, blokování uliček,
   obsazenost stolů a návrat nádobí. Velké fronty se zobrazují částečně s přesným
@@ -64,7 +64,7 @@ Uživatel 10. 11. 2026 doplnil kvalitativní pozorování, že se často čeká 
 Nejde o změřenou četnost, kapacitu ani dobu čekání. Do prostorové prezentace je
 proto zahrnuto vstupní schodiště z mapy (479935) a předsíň (479936). Poloha dveří
 vychází z objektu 479990. Ramena, výšky, počty stupňů, průběh fronty a rozestupy
-zůstávají schematické; konfigurace je v `mendelu_x_layout.json`.
+zůstávají schematické; konfigurace je ve `viz/data/mendelu_x_layout.json`.
 
 Vstupní FIFO fronta nyní pokračuje přes předsíň na podestu a dolů po schodech.
 Ukazatel „na schodech“ počítá osoby přiřazené na stupně obou ramen, bez podest;

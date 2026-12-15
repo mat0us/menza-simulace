@@ -5,8 +5,8 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "viz"))
+VIZ = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(VIZ))
 
 import build  # noqa: E402  (viz/build.py; neimportuje balíček menza)
 import surroundings as sur  # noqa: E402
@@ -58,13 +58,13 @@ class DerivedSurroundings(unittest.TestCase):
             self.assertLessEqual(inside, len(self.outline)/2)
 
     def test_provenance_and_licence_are_recorded(self):
-        meta = json.loads((ROOT / "data/podklady/okoli_x.json").read_text(encoding="utf-8"))
+        meta = json.loads((VIZ / "data/okoli_x.json").read_text(encoding="utf-8"))
         self.assertIn("ČÚZK", meta["attribution"])
         self.assertIn("CC BY 4.0", meta["licence"])
         self.assertTrue(meta["retrieved"] and meta["requests"] and meta["sha256"])
         self.assertIn("ČÚZK", self.result["attribution"])
         for name, digest in meta["sha256"].items():
-            self.assertEqual(hashlib.sha256((ROOT / "data/podklady" / name).read_bytes()).hexdigest(), digest, name)
+            self.assertEqual(hashlib.sha256((VIZ / "data" / name).read_bytes()).hexdigest(), digest, name)
 
 
 if __name__ == "__main__":

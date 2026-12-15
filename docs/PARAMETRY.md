@@ -66,11 +66,11 @@ Rozdělení mají tvar `{"kind": "uniform", "parameters": [0.3, 0.6]}`:
 | `lognormal` | `[aritmetický_průměr, variační_koeficient]` |
 | `empirical` | Seznam skutečně pozorovaných hodnot; výběr s vracením |
 
-Seznam rozdělení je registr v `menza/distributions.py` (tabulka výše je jeho přehled).
+Rozdělení definuje třída `Distribution` v `menza/distributions.py` (tabulka výše je její přehled).
 
 Zpoždění a rozptyl vln musí mít konečnou horní mez (`constant`, `uniform` nebo `empirical`). To zajišťuje,
 že posun rozvrhu nevyřadí část strávníků mimo okno. Při přímém zadání intenzit aktualizuj s horizontem
-i poslední interval pozadí. Nové rozdělení se přidává jednou funkcí v `menza/distributions.py`.
+i poslední interval pozadí. Nové rozdělení se přidává jednou větví v `Distribution` (`menza/distributions.py`).
 
 Původ parametrů (`provenance`) a `data_status` zapisuje `python -m menza import-data`; `data_status`,
 který tvrdí „naměřeno“, konfigurace odmítne, pokud to nedokládá původ všech dob obsluhy.

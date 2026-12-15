@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .DS_Store
 vysledky_zkusebni/
+odevzdani/
 viz/qa/
 node_modules/
 viz/.build/

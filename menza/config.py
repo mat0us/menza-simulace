@@ -159,8 +159,8 @@ class SimulationConfig:
         "https://skm.mendelu.cz/stravovani/stravovaci-zarizeni/"
         "28003-vydejna-jidel-v-arealu-univerzity-objekt-x")
     opening_hours_checked: str = "2026-11-10"
-    horizon: float = 120.0                 # délka okna příchodů [min od otevření]
-    arrival_start: float = 0.0             # Kdy příchody začínají [min od otevření; záporné = před otevřením].
+    horizon: float = 120.0                 # konec okna příchodů [min od otevření]
+    arrival_start: float = 0.0             # začátek příchodů [min; záporné = před otevřením]
     population_demand: PopulationDemand | None = None
     service_network: ServiceNetwork | None = None
     tray_stations: int = 1                 # počet míst na odběr táců
@@ -171,14 +171,16 @@ class SimulationConfig:
     target_wait: float = 5.0               # cílové průměrné čekání [min]
     strict_target_wait: float = 3.0
     line_places: int = 12                  # míst u pultů celkem (dělí se mezi jídla)
-    cashiers: int = 3                       
-    balk_limit: int | None = 80            # Kolik lidí čeká venku, než další odejde (None = nikdy).
-    rail_capacity: int | None = 22         # Odhad uživatele: u pultů se vejde zhruba 20–25 lidí s tácem (L-lišta); neměřeno.
-    pass_through: bool = True              # zákaz předbíhání u pultů
+    cashiers: int = 3
+    balk_limit: int | None = 80            # od kolika čekajících venku další odchází (None = nikdy)
+    # Odhad uživatele (neměřeno): v L-liště u pultů se vejde zhruba 20–25 lidí s tácem.
+    rail_capacity: int | None = 22
+    pass_through: bool = True              # zákaz předbíhání u pultů (odhad uživatele)
     line_time: Distribution = _uniform(0.8, 1.6)
     payment_time: Distribution = _uniform(0.3, 0.6)
     self_payment_time: Distribution = _uniform(0.3, 0.7)
-    wave_delay: Distribution = _uniform(1.0, 4.0)   # Zpoždění celé vlny po konci výuky a rozptyl příchodu jednotlivce [min].
+    # Zpoždění celé vlny po konci výuky a rozptyl příchodu jednotlivce [min].
+    wave_delay: Distribution = _uniform(1.0, 4.0)
     individual_spread: Distribution = _uniform(0.0, 6.0)
     waves: tuple[Wave, ...] = field(default_factory=lambda: (
         Wave(15.0, 120.0, 0.85),

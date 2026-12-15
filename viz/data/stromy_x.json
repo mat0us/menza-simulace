@@ -1,5 +1,5 @@
 {
-  "what": "Ručně označené koruny stromů na ortofotu okolí budovy X. Box = střed a rozměr koruny v pixelech snímku data/podklady/ortofoto_x.jpg.",
+  "what": "Ručně označené koruny stromů na ortofotu okolí budovy X. Box = střed a rozměr koruny v pixelech snímku viz/data/ortofoto_x.jpg.",
   "source": "Ruční anotace autora projektu (anotační nástroj Roboflow), 2026-12-03. Nejde o měření ani automatickou detekci.",
   "image": "ortofoto_x.jpg",
   "image_sha256": "b87be2f35e96cb4f4feb4392ae732f7a8405ee83dade27f48c3f8872c26bad86",
