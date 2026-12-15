@@ -1,11 +1,11 @@
 {
-  "python": "3.13.7",
+  "python": "3.13.18",
   "packages": {
     "simpy": "4.1.2",
     "numpy": "2.5.4",
     "scipy": "1.18.1",
     "matplotlib": "3.11.2"
   },
-  "code_sha256": "b7742f9bf7687d00c6c36c89a4a91d9f30e549f648dff3003d8996bf9394ba95",
+  "code_sha256": "5aaf2fee90bff0f8bfe68114f900d8a79168759894953dc83c37ad469047275e",
   "seed_rule": "seed + replication; replication = 0 .. replications-1"
 }

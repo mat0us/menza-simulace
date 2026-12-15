@@ -1,7 +1,7 @@
 # AGENTS.md — pravidla pro AI agenty
 
 Semestrální projekt MS: SimPy simulace menzy MENDELU (Python) + 3D vizualizace (HTML/JS). Komunikuj **česky**.
-Podrobnosti: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) (proč), [docs/PRACOVNI_POSTUP.md](docs/PRACOVNI_POSTUP.md) (jak).
+Podrobnosti: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md) (proč), [docs/PRACOVNI_POSTUP.md](docs/PRACOVNI_POSTUP.md) (jak), [docs/STYL_KODU.md](docs/STYL_KODU.md) (jak psát kód).
 
 ## Příkazy (z kořene projektu, vždy `.venv/bin/python`)
 - `-m menza build` — kompletní build: simulace (30 opakování) + ověření M/M/c + vizualizace
